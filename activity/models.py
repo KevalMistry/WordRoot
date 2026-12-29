@@ -27,7 +27,19 @@ class SpellingGroup(models.Model):
 
 # Ensure the default exists before the migration
 def get_default_group():
-    group, _ = SpellingGroup.objects.get_or_create(name='Default Group', category_id=1, slug='default-group')
+    category, _ = Category.objects.get_or_create(
+        id=1,
+        defaults={
+            'name': 'Default',
+            'slug': 'default',
+            'classification_type': 'none',
+        },
+    )
+    group, _ = SpellingGroup.objects.get_or_create(
+        name='Default Group',
+        category=category,
+        defaults={'slug': 'default-group'},
+    )
     return group.id
 
 

@@ -6,6 +6,18 @@ import django.utils.timezone
 from django.db import migrations, models
 
 
+def ensure_default_category(apps, schema_editor):
+    Category = apps.get_model('core', 'Category')
+    Category.objects.get_or_create(
+        id=1,
+        defaults={
+            'name': 'Default',
+            'slug': 'default',
+            'classification_type': 'none',
+        },
+    )
+
+
 class Migration(migrations.Migration):
 
     initial = True
@@ -35,6 +47,7 @@ class Migration(migrations.Migration):
                 ('classification_type', models.CharField(choices=[('grade', 'Grade Wise'), ('level', 'Level Wise'), ('none', 'None/Direct')], max_length=10)),
             ],
         ),
+        migrations.RunPython(ensure_default_category, migrations.RunPython.noop),
         migrations.CreateModel(
             name='ContentGroup',
             fields=[
