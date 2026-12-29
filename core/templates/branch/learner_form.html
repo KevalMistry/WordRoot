@@ -1,0 +1,91 @@
+{% extends "branch/base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Learner{% else %}Add Learner{% endif %} | Branch Dashboard{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit learner{% else %}Add learner{% endif %}{% endblock %}
+{% block page_subtitle %}
+  {% if mode == 'edit' %}
+    Update {{ learner.username }}'s account details, content group, or password.
+  {% else %}
+    Create a learner account for {{ branch.name|default:"your branch" }}.
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="wr-card wr-panel" style="max-width:980px;">
+  <div class="wr-panel-head">
+    <div>
+      <h2>{% if mode == 'edit' %}Learner details{% else %}New learner{% endif %}</h2>
+      <p>Branch admins can manage learners in their own branch only. Role and branch are set automatically.</p>
+    </div>
+    <a class="wr-btn wr-btn-outline" href="{% if mode == 'edit' %}{% url 'branch_learner_detail' learner.pk %}{% else %}{% url 'branch_learner_list' %}{% endif %}">Back</a>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="wr-alert wr-alert-error">
+        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="wr-form-grid">
+      <div class="wr-field">
+        <label for="{{ form.username.id_for_label }}">Username *</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field">
+        <label for="{{ form.first_name.id_for_label }}">First name</label>
+        {{ form.first_name }}
+        {% for error in form.first_name.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field">
+        <label for="{{ form.last_name.id_for_label }}">Last name</label>
+        {{ form.last_name }}
+        {% for error in form.last_name.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field full">
+        <label for="{{ form.content_group.id_for_label }}">Content group</label>
+        {{ form.content_group }}
+        <span class="help">Controls which learning content this learner can access. Content groups are managed by the super admin.</span>
+        {% for error in form.content_group.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field">
+        <label for="{{ form.password1.id_for_label }}">{% if mode == 'edit' %}New password{% else %}Password *{% endif %}</label>
+        {{ form.password1 }}
+        {% if form.password1.help_text %}<span class="help">{{ form.password1.help_text }}</span>{% endif %}
+        {% for error in form.password1.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field">
+        <label for="{{ form.password2.id_for_label }}">{% if mode == 'edit' %}Confirm new password{% else %}Confirm password *{% endif %}</label>
+        {{ form.password2 }}
+        {% for error in form.password2.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="wr-field full">
+        <div class="wr-check">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}">Active (learner can sign in)</label>
+        </div>
+        {% for error in form.is_active.errors %}<ul class="wr-errors"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+    </div>
+
+    <div class="wr-actions">
+      <button type="submit" class="wr-btn wr-btn-primary">{% if mode == 'edit' %}Save changes{% else %}Create learner{% endif %}</button>
+      <a class="wr-btn wr-btn-outline" href="{% if mode == 'edit' %}{% url 'branch_learner_detail' learner.pk %}{% else %}{% url 'branch_learner_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

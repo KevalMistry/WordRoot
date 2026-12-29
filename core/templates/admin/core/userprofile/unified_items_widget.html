@@ -1,0 +1,205 @@
+<div id="unified-items-container" style="margin: 20px 0; padding: 15px; border: 2px solid #417690; background: #f8f9fa; border-radius: 4px;">
+    <h3 style="margin-top: 0; color: #417690;">Selected Items from Categories</h3>
+    <p style="color: #666; font-size: 13px; margin-bottom: 15px;">
+        <strong>Instructions:</strong> First select categories in the field above and move them to the right side, then click the button below to load items. 
+        Check the items you want to assign to this user and save the form.
+    </p>
+    <button type="button" id="load-items-btn" style="padding: 10px 20px; background: #417690; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-bottom: 10px;">
+        🔄 Load Items from Selected Categories
+    </button>
+    <div id="items-loading" style="display: none; padding: 10px; background: #fff3cd; margin: 10px 0; border: 1px solid #ffc107;">
+        <strong>Loading items...</strong> Please wait while we fetch items from selected categories.
+    </div>
+    <div id="items-list" style="max-height: 500px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; margin-top: 10px; background: white; min-height: 150px;">
+        <p style="color: #999; font-style: italic; text-align: center; padding: 20px;">
+            <em>👆 Select categories above to see all related items from all models.</em>
+        </p>
+    </div>
+    <input type="hidden" name="selected_items_json" id="selected_items_json" value="{{ widget.value|default:'{}'|safe }}">
+    <div style="margin-top: 10px; font-size: 12px; color: #666;">
+        <strong>Note:</strong> Selected items will be saved when you click "Save" at the bottom of the form.
+    </div>
+</div>
+
+<script type="text/javascript">
+(function($) {
+    'use strict';
+    
+    $(document).ready(function() {
+        console.log('Unified items widget loaded');
+        function loadItemsForCategories() {
+            var categoryIds = [];
+            var categorySelect = $('#id_categories_to');
+            
+            console.log('loadItemsForCategories called');
+            console.log('Category select box found:', categorySelect.length > 0);
+            
+            categorySelect.find('option').each(function() {
+                var val = $(this).val();
+                if (val) {
+                    categoryIds.push(val);
+                }
+            });
+            
+            console.log('Found category IDs:', categoryIds);
+            
+            if (categoryIds.length === 0) {
+                $('#items-list').html('<p style="color: #999; font-style: italic; text-align: center; padding: 20px;"><em>👆 Select categories above and move them to the right side to see related items.</em></p>');
+                return;
+            }
+            
+            $('#items-loading').show();
+            $('#items-list').html('<p style="padding: 20px; text-align: center;">Loading...</p>');
+            
+            var currentUrl = window.location.href;
+            var baseUrl = currentUrl.split('/admin/')[0];
+            var ajaxUrl = baseUrl + '/admin/core/userprofile/get-readings/';
+            
+            console.log('Loading items for categories:', categoryIds);
+            console.log('AJAX URL:', ajaxUrl);
+            console.log('Full URL will be:', ajaxUrl + '?category_ids=' + categoryIds.join(','));
+            
+            $.ajax({
+                url: ajaxUrl,
+                data: {
+                    'category_ids': categoryIds.join(',')
+                },
+                dataType: 'json',
+                success: function(data) {
+                    console.log('Received data:', data);
+                    $('#items-loading').hide();
+                    
+                    if (data.items && data.items.length > 0) {
+                        // Load existing selected items
+                        var existingItems = {};
+                        try {
+                            var existingJson = $('#selected_items_json').val();
+                            if (existingJson) {
+                                existingItems = JSON.parse(existingJson);
+                            }
+                        } catch(e) {
+                            existingItems = {};
+                        }
+                        
+                        var html = '<table class="table" style="width: 100%; border-collapse: collapse;">';
+                        html += '<thead><tr style="background: #f5f5f5;"><th style="padding: 8px; border: 1px solid #ddd;">Select</th><th style="padding: 8px; border: 1px solid #ddd;">Item Name</th><th style="padding: 8px; border: 1px solid #ddd;">Type</th><th style="padding: 8px; border: 1px solid #ddd;">Category</th></tr></thead><tbody>';
+                        
+                        data.items.forEach(function(item) {
+                            var itemKey = item.model + '_' + item.id;
+                            var isChecked = false;
+                            
+                            // Check if this item is already selected
+                            if (existingItems[item.model]) {
+                                var found = existingItems[item.model].find(function(i) {
+                                    return i.id == item.id;
+                                });
+                                isChecked = !!found;
+                            }
+                            
+                            html += '<tr>';
+                            html += '<td style="padding: 8px; border: 1px solid #ddd;"><input type="checkbox" class="item-checkbox" data-model="' + 
+                                item.model + '" data-id="' + item.id + '" data-name="' + 
+                                $('<div>').text(item.name).html() + '"' + (isChecked ? ' checked' : '') + '></td>';
+                            html += '<td style="padding: 8px; border: 1px solid #ddd;">' + $('<div>').text(item.name).html() + '</td>';
+                            html += '<td style="padding: 8px; border: 1px solid #ddd;">' + $('<div>').text(item.model_name).html() + '</td>';
+                            html += '<td style="padding: 8px; border: 1px solid #ddd;">' + $('<div>').text(item.category).html() + '</td>';
+                            html += '</tr>';
+                        });
+                        
+                        html += '</tbody></table>';
+                        $('#items-list').html(html);
+                    } else {
+                        $('#items-list').html('<p><em>No items found for selected categories.</em></p>');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', status, error);
+                    console.error('Response:', xhr.responseText);
+                    $('#items-loading').hide();
+                    $('#items-list').html('<p>Error loading items: ' + error + '. Please check the browser console for details.</p>');
+                }
+            });
+        }
+        
+        // Manual load button
+        $('#load-items-btn').on('click', function() {
+            console.log('Manual load button clicked');
+            loadItemsForCategories();
+        });
+        
+        // Load items when categories change - multiple event listeners
+        $(document).on('click', 
+            '#categories_add_link, #categories_remove_link, #categories_add_all_link, #categories_remove_all_link, .selector-chooseall, .selector-add, .selector-remove, .selector-removeall',
+            function() {
+                console.log('Category selection changed, will auto-load in 1 second...');
+                setTimeout(loadItemsForCategories, 1000);
+            }
+        );
+        
+        // Also listen for changes in the select boxes directly
+        $(document).on('change', '#id_categories_from, #id_categories_to', function() {
+            console.log('Category select box changed');
+            setTimeout(loadItemsForCategories, 500);
+        });
+        
+        // Watch for when options are moved (using MutationObserver as backup)
+        if (typeof MutationObserver !== 'undefined') {
+            var observer = new MutationObserver(function(mutations) {
+                var categoryCount = $('#id_categories_to option').length;
+                if (categoryCount > 0) {
+                    console.log('Detected category change via MutationObserver, category count:', categoryCount);
+                    // Don't auto-load, let user click button or wait for manual trigger
+                }
+            });
+            
+            // Observe the categories "to" select box
+            var categoriesToBox = document.getElementById('id_categories_to');
+            if (categoriesToBox) {
+                observer.observe(categoriesToBox, { childList: true, subtree: true });
+                console.log('MutationObserver set up for categories box');
+            }
+        }
+        
+        // Save selected items before form submission
+        $('form').on('submit', function() {
+            var selectedItems = {};
+            $('.item-checkbox:checked').each(function() {
+                var model = $(this).data('model');
+                var id = $(this).data('id');
+                var name = $(this).data('name');
+                
+                if (!selectedItems[model]) {
+                    selectedItems[model] = [];
+                }
+                selectedItems[model].push({
+                    'id': id,
+                    'name': name
+                });
+            });
+            
+            $('#selected_items_json').val(JSON.stringify(selectedItems));
+        });
+        
+        // Load items on page load if categories are selected
+        setTimeout(function() {
+            console.log('Checking for categories on page load...');
+            console.log('Categories selected:', $('#id_categories_to option').length);
+            if ($('#id_categories_to option').length > 0) {
+                console.log('Loading items for existing categories');
+                loadItemsForCategories();
+            } else {
+                console.log('No categories selected yet');
+            }
+        }, 1000);
+        
+        // Also try to load after a longer delay in case the page is still loading
+        setTimeout(function() {
+            if ($('#id_categories_to option').length > 0 && $('#items-list p').length > 0) {
+                console.log('Delayed load attempt');
+                loadItemsForCategories();
+            }
+        }, 2000);
+    });
+})(django.jQuery);
+</script>
+

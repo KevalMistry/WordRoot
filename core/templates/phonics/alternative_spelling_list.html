@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Alternative Spelling Activities
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Custom Styles for Alternative Spelling Page */
+
+    /* Section Padding and Background */
+    .program-details-section {
+        padding: 80px 0; /* More vertical padding for content */
+        background-color: #f8f9fa; /* Light background for the section */
+    }
+
+    /* Main Title Styling */
+    .main-title {
+        font-size: 3.5rem; /* Larger, more prominent title */
+        font-weight: 800; /* Extra bold */
+        color: #4a148c; /* Deep purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 70px; /* More space below title */
+        letter-spacing: 0.5px;
+    }
+
+    /* Card Styling */
+    .alt-spelling-card {
+        border: none; /* Remove default Bootstrap border */
+        width: 100%;
+        border-radius: 15px; /* More rounded corners */
+        overflow: hidden; /* Ensure content respects border-radius */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* Softer, larger shadow */
+        transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooth hover effects */
+        background: linear-gradient(135deg, #ffffff 0%, #f0f4f8 100%); /* Subtle gradient background */
+        min-height: 180px; /* Ensure a minimum height for visual consistency */
+    }
+
+    .alt-spelling-card:hover {
+        transform: translateY(-8px); /* Lift card on hover */
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.15); /* Enlarge shadow on hover */
+    }
+
+    .alt-spelling-card .card-body {
+        padding: 25px; /* More internal padding */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center; /* Center content horizontally */
+    }
+
+    .alt-spelling-card .card-title {
+        font-size: 2rem; /* Larger font for the title/link */
+        font-weight: 700; /* Bold title */
+        color: #6a1b9a; /* Medium purple */
+        margin-bottom: 0; /* Remove default margin from title */
+        line-height: 1.3;
+        text-transform: capitalize; /* Ensure titles are capitalized */
+    }
+
+    .alt-spelling-card .card-title a {
+        color: inherit; /* Inherit color from parent */
+        text-decoration: none; /* Remove underline */
+        transition: color 0.2s ease; /* Smooth color transition on hover */
+    text-transform: lowercase;
+    }
+
+    .alt-spelling-card .card-title a:hover {
+        color: #9c27b0; /* Lighter purple on link hover */
+    }
+
+    .stretched-link::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+    }
+
+    /* No items found message */
+    .no-items-message {
+        font-size: 1.4rem;
+        color: #6c757d;
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #e9ecef;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 991.98px) { /* Medium devices and smaller */
+        .main-title {
+            font-size: 2.8rem;
+            margin-bottom: 50px;
+        }
+        .alt-spelling-card {
+            min-height: 160px;
+        }
+        .alt-spelling-card .card-title {
+            font-size: 1.7rem;
+        }
+    }
+
+    @media (max-width: 767.98px) { /* Small devices and smaller */
+        .program-details-section {
+        }
+        .main-title {
+            font-size: 2.2rem;
+            margin-bottom: 40px;
+        }
+        .alt-spelling-card {
+            min-height: 140px;
+        }
+        .alt-spelling-card .card-title {
+            font-size: 1.5rem;
+        }
+        .no-items-message {
+            font-size: 1.2rem;
+            padding: 20px;
+        }
+    }
+
+    @media (max-width: 575.98px) { /* Extra small devices */
+        .main-title {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+        }
+        .alt-spelling-card {
+            min-height: 120px;
+            border-radius: 10px;
+        }
+        .alt-spelling-card .card-body {
+            padding: 20px;
+        }
+        .alt-spelling-card .card-title {
+            font-size: 1.3rem;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="text-center main-title">Alternative Spelling Activities</h1>
+
+        {% if alternative_spelling %}
+            <div class="row g-4 justify-content-center"> {# Added justify-content-center for better alignment if not a full row #}
+                {% for item in alternative_spelling %}
+                    <div class="col-sm-6 col-md-4 col-lg-3 col-6 d-flex"> {# Responsive columns: 1 per row on xs, 2 on sm, 3 on md, 4 on lg #}
+                        <div class="card h-100 alt-spelling-card">
+                            <div class="card-body d-flex flex-column justify-content-center text-center">
+                                <h5 class="card-title text-truncate">
+                                    <a href="{% url 'alternative_spelling_detail' item.slug %}" class="stretched-link">
+                                        {{ item.type }}
+                                    </a>
+                                </h5>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-items-message">
+                <p>No alternative spelling activities found at this time.</p>
+                <p>Please check back later or contact support if you believe this is an error.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,385 @@
+{% extends 'base.html' %}
+
+{% block title %}
+{{ title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+
+<section class="break-div"></section>
+
+
+   <style>
+ 
+
+    h1 {
+        color: #007bff;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+
+    /* Word Search Grid Container */
+    .wordsearch-grid-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* Center the entire grid */
+        background-color: #ffffff; /* White background for the grid area */
+        border-radius: 1.5rem;
+        padding: 20px;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08); /* Soft shadow for the grid block */
+        border: 3px solid #8ecae6; /* A nice border around the whole word search */
+        overflow-x: auto; /* Enable horizontal scrolling for very wide grids */
+    }
+
+    /* Each Row in the Grid */
+    .grid-row {
+        display: flex;
+        /* Gap for visual separation, but keep cells touching for word path */
+        flex-wrap: nowrap; /* Prevent cells from wrapping in a row */
+    }
+
+    /* Individual Square Styles */
+    .square {
+        width: 45px; /* Larger squares for easier tapping/typing */
+        height: 45px;
+        display: flex; /* Use flexbox to center content */
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        margin: 1px; /* Very small margin to create a subtle grid line */
+        /* background-color: #e0f2f7; /* Very light blue for background of squares */
+        border-radius: 6px; /* Slightly rounded corners for squares */
+        transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    /* Button inside the square */
+    .square button.char {
+        width: 100%; /* Take full width of the square */
+        height: 100%; /* Take full height of the square */
+        border: none; /* No individual borders, use square margin for grid effect */
+        background-color: transparent; /* Default transparent */
+        text-align: center;
+        font-size: 1.6em; /* Large, readable font */
+        font-weight: bold;
+        color: #333; /* Default text color */
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: color 0.2s ease; /* Smooth color transition */
+        padding: 0; /* Remove default button padding */
+        line-height: 1; /* Center text vertically */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Hover effect for unselected letters */
+    .square button.char:not(.char-selected):not(.char-found-success):hover {
+        background-color: #cfe9f5; /* Lighter blue on hover */
+        transform: scale(1.05); /* Slightly pop on hover */
+    }
+
+    /* Selected Letter Style (temporary, while forming a word) */
+    .square button.char.char-selected {
+        background-color: #000; /* Blue for selected letters */
+        color: #fff; /* White text on selected letters */
+        box-shadow: 0 0 10px rgba(71, 196, 219, 0.4); /* Blue glow */
+        transform: scale(1.02);
+    }
+
+    /* Found Word Letter Style (permanent) */
+    .square button.char.char-found-success {
+        background-color: #8ce196; /* Green for found words */
+        color: #fff; /* White text on found words */
+        font-weight: bolder;
+        box-shadow: 0 0 10px rgba(40, 167, 69, 0.6); /* Green glow */
+        cursor: default; /* Not clickable after being part of a found word */
+        animation: foundPop 0.3s ease-out; /* Little pop animation */
+    }
+
+    @keyframes foundPop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+
+    /* Clue Number Styling (if any, typically not in word search) */
+    .square .num {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        font-size: 0.7em;
+        font-weight: bold;
+        color: #555;
+        background-color: rgba(255, 255, 255, 0.7);
+        padding: 0 4px;
+        border-radius: 4px;
+        z-index: 1;
+    }
+
+    /* Words to Find Section */
+    .words-to-find-card {
+        background-color: #ffffff; /* White background */
+        border-radius: 1rem;
+        padding: 25px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        border: 2px solid #ffcc66; /* Yellow-orange border */
+    }
+
+    .words-to-find-card h3 {
+        color: #ff9800; /* Bright orange heading */
+        font-size: 1.8rem;
+        margin-bottom: 20px;
+    }
+
+    .words-to-find-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap; /* Allow words to wrap */
+        gap: 10px; /* Space between word buttons */
+        justify-content: center; /* Center the word buttons */
+    }
+
+    .word-clue-btn {
+        background-color: #ffe0b2; /* Light orange background */
+        color: #e65100; /* Dark orange text */
+        border: 2px solid #ffb74d; /* Orange border */
+        border-radius: 25px; /* Pill-shaped buttons */
+        padding: 8px 18px;
+        font-size: 1.1em;
+        font-weight: bold;
+        text-transform: uppercase;
+        transition: all 0.2s ease;
+        position: relative;
+        overflow: hidden; /* Hide overflowing checkmark */
+    }
+
+    .word-clue-btn:hover:not(:disabled) {
+        background-color: #ffcc80;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .word-clue-btn.found-word {
+        background-color: #a5d6a7; /* Light green when found */
+        color: #388e3c; /* Dark green text when found */
+        border-color: #66bb6a; /* Green border when found */
+        text-decoration: line-through; /* Strikethrough the word */
+        cursor: default;
+        box-shadow: 0 0 10px rgba(76, 175, 80, 0.3);
+        animation: foundCluePop 0.3s ease-out;
+    }
+
+    .word-clue-btn.found-word .found-check-icon {
+        opacity: 1; /* Show checkmark */
+        transform: translateX(0);
+    }
+
+    .found-check-icon {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%) translateX(100%); /* Start off-screen */
+        font-size: 1.5em;
+        color: #2e7d32; /* Dark green checkmark */
+        transition: all 0.3s ease;
+        opacity: 0;
+    }
+
+    @keyframes foundCluePop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .square {
+            width: 40px;
+            height: 40px;
+        }
+        .square button.char {
+            font-size: 1.4em;
+        }
+        .words-to-find-card {
+            padding: 15px;
+        }
+        .words-to-find-card h3 {
+            font-size: 1.6rem;
+        }
+        .word-clue-btn {
+            padding: 6px 14px;
+            font-size: 1em;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .square {
+            width: 24px;
+            height: 24px;
+        }
+        .square button.char {
+            font-size: 1em;
+        }
+        .wordsearch-grid-container {
+            padding: 10px;
+        }
+    }
+</style>
+
+    <section class="program-details-section fix section-padding" >
+    <div class="container">
+<div class="row">
+    <div class="col-lg-12 mb-5 text-center">
+        <h4>{{title}}</h4>
+    </div>
+</div>
+        <div class="row g-4"> {# Added g-4 for consistent spacing #}
+            <div class="col-lg-8">
+                <div class="wordsearch-grid-container mb-5"> {# New container for the grid #}
+                    {% for row in wordsearch_data %}
+                        <div class="grid-row"> {# Changed to grid-row for specific styling #}
+                            {% for cell in row %}
+                                {% with parts=cell|split:"," %}
+                                    {% with letter=parts.0 number=parts.1|default:"" %}
+                                        <div class="square">
+                                            <button class="btn btn-transparent char" 
+                                                    data-letter-group="{{ number|default:'' }}" 
+                                                    data-letter-value="{{ letter|upper }}">
+                                                {{ letter|upper }}
+                                            </button>
+                                            {% if number %}
+                                                <span class="num">
+                                                    {% comment %} {{ number }} {% endcomment %}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    {% endwith %}
+                                {% endwith %}
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="words-to-find-card card p-4 shadow-sm">
+                    <h3 class="text-center mb-3">Words to Find!</h3>
+                    <ul class="words-to-find-list">
+                        {% for bt in btn_text %}
+                            <li>
+                                <button class="btn btn-primary word-clue-btn mb-2" data-word="{{ bt.0|upper }}">
+                                    {{ bt.0|upper }}
+                                    <span class="found-check-icon">✔</span>
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+   <script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+    const charButtons = document.querySelectorAll('.char');
+    const wordClueButtons = document.querySelectorAll('.word-clue-btn');
+
+    let selectedLetters = []; // Stores the currently selected buttons (temporary selection)
+    let foundWords = new Set(); // Stores words that have been found
+
+    // Initialize found words based on existing HTML (e.g., if page reloaded with VEST found)
+    wordClueButtons.forEach(clueBtn => {
+        if (clueBtn.classList.contains('found-word')) {
+            foundWords.add(clueBtn.dataset.word);
+            clueBtn.disabled = true;
+        }
+    });
+
+    // Function to check if a word is found
+    function checkWordFound() {
+        if (selectedLetters.length === 0) return;
+
+        const currentWordChars = selectedLetters.map(btn => btn.dataset.letterValue).join('');
+
+        let wordFoundThisTurn = false; // Flag to know if a word was just found
+
+        wordClueButtons.forEach(clueBtn => {
+            const targetWord = clueBtn.dataset.word;
+
+            if (currentWordChars === targetWord && !foundWords.has(targetWord)) {
+                // Word found!
+                foundWords.add(targetWord);
+                clueBtn.classList.add('found-word');
+                clueBtn.disabled = true; // Disable the clue button
+
+                // Apply success style to all selected letters
+                selectedLetters.forEach(btn => {
+                    btn.classList.add('char-found-success');
+                    // Important: DO NOT remove char-selected immediately here
+                    // It will be cleared by resetAllCharStyles later
+                    // DO NOT disable the char button, allow it to be part of other words
+                });
+
+                wordFoundThisTurn = true;
+                // No need to return here, allow other words to be checked if applicable (though for exact match it won't matter)
+            }
+        });
+
+        // After checking all words, if a word was found, clear the selection
+        if (wordFoundThisTurn) {
+            selectedLetters = []; // Clear selection after a word is found
+            resetAllTemporaryCharStyles(); // Reset all temporary 'char-selected' styles
+        } else {
+            // If no word was found for the current selection, or it's an incomplete selection
+            // Ensure only currently selected letters have 'char-selected' class
+            resetAllTemporaryCharStyles(); // Clear previous selections
+            selectedLetters.forEach(btn => {
+                if (!btn.classList.contains('char-found-success')) {
+                    btn.classList.add('char-selected');
+                }
+            });
+        }
+    }
+
+    // Function to reset all temporary char styles (those not marked as char-found-success)
+    function resetAllTemporaryCharStyles() {
+        charButtons.forEach(btn => {
+            if (!btn.classList.contains('char-found-success')) {
+                btn.classList.remove('char-selected');
+            }
+        });
+    }
+
+    charButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Check if this button is already part of a permanently found word.
+            // If it is, and we're trying to deselect it, let it happen.
+            // If it is, and it's clicked again to select, we need to decide.
+            // For overlapping words, it's generally best to allow clicking found letters.
+            // The `char-found-success` style will persist, but it can still be part of `selectedLetters`.
+
+            const index = selectedLetters.indexOf(this);
+            if (index > -1) {
+                // If already selected, deselect it
+                selectedLetters.splice(index, 1);
+                this.classList.remove('char-selected');
+            } else {
+                // If not selected, add it
+                selectedLetters.push(this);
+                // The 'char-selected' class will be added or removed by checkWordFound or resetAllTemporaryCharStyles
+            }
+
+            // Always run checkWordFound after a click to update selection and find words
+            checkWordFound();
+        });
+    });
+});
+</script>
+{% endblock %}

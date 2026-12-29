@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Prefix Suffix Fun!
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<section class="break-div"></section>
+
+<section class="program-details-section fix section-padding">
+    <div class="container my-4">
+        <h1 class="activity-main-title text-center mb-5">Build New Words!</h1>
+
+        {% for activity in prefix_suffix_activities %}
+            <div class="activity-section mb-5 p-4 rounded-3 shadow-sm">
+                <h2 class="activity-title mb-4">{{ activity.title|learner_label }} <span class="activity-type-label">({{ activity.get_type_display }})</span></h2>
+                <div class="row gy-4"> {# Increased gutter for more spacing #}
+                    {% for word in activity.words.all %}
+                        <div class="col-md-6 col-lg-6"> {# Adjusted column sizes for better layout #}
+                            <div class="word-card p-4 border rounded-3 d-flex flex-column justify-content-between">
+                                {% if activity.type == 'prefix' %}
+                                    <div class="d-flex align-items-center justify-content-center flex-wrap word-input-group">
+                                        <select class="form-select option-select me-2 mb-2 mb-md-0" {# Added me-2 mb-2 mb-md-0 for spacing #}
+                                                data-correct="{{ word.correct_option_id }}"
+                                                data-fullword="{{ word.word }}">
+                                            <option value="" class="default-option">Choose...</option>
+                                            {% for option in word.options.all %}
+                                                <option value="{{ option.id }}">{{ option.option_text }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="base-word fw-bold text-nowrap">{{ word.word_text }}</span>
+                                    </div>
+                                {% elif activity.type == 'suffix' %}
+                                    <div class="d-flex align-items-center justify-content-center flex-wrap word-input-group">
+                                        <span class="base-word fw-bold text-nowrap me-2 mb-2 mb-md-0">{{ word.word_text }}</span> {# Added me-2 mb-2 mb-md-0 for spacing #}
+                                        <select class="form-select option-select"
+                                                data-correct="{{ word.correct_option_id }}"
+                                                data-fullword="{{ word.word }}">
+                                            <option value="" class="default-option">Choose...</option>
+                                            {% for option in word.options.all %}
+                                                <option value="{{ option.id }}">{{ option.option_text }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                {% else %} {# Default case if type is not prefix or suffix, e.g., for 'root' or 'compound' if you add them #}
+                                    <div class="d-flex align-items-center justify-content-center flex-wrap word-input-group">
+                                        <span class="base-word fw-bold text-nowrap me-2 mb-2 mb-md-0">{{ word.word_text }}</span>
+                                        <select class="form-select option-select"
+                                                data-correct="{{ word.correct_option_id }}"
+                                                data-fullword="{{ word.word }}">
+                                            <option value="" class="default-option">Choose...</option>
+                                            {% for option in word.options.all %}
+                                                <option value="{{ option.id }}">{{ option.option_text }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                {% endif %}
+                                <div class="feedback-container mt-3 text-center">
+                                    <span class="feedback-icon me-1"></span>
+                                    <span class="feedback-text fw-semibold"></span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('.option-select').on('change', function () {
+            const correct = $(this).data('correct').toString();
+            const selected = $(this).val();
+            const $wordCard = $(this).closest('.word-card');
+            const $feedbackIcon = $wordCard.find('.feedback-icon');
+            const $feedbackText = $wordCard.find('.feedback-text');
+
+            // Reset classes and content
+            $(this).removeClass('is-valid is-invalid');
+            $wordCard.removeClass('card-valid card-invalid');
+            $feedbackIcon.text('');
+            $feedbackText.text('');
+
+            if (selected === "") { // User selected "Choose..." option
+                // Do nothing, or provide a neutral feedback if desired
+                $(this).prop('disabled', false); // Keep it enabled if "Choose..." selected
+                return;
+            }
+
+            if (selected === correct) {
+                $feedbackIcon.html('&#10003;'); // Checkmark entity
+                $feedbackText.text('Correct!');
+                $wordCard.addClass('card-valid');
+                $(this).addClass('is-valid');
+            } else {
+                $feedbackIcon.html('&#10006;'); // X mark entity
+                $feedbackText.text('Try again.');
+                $wordCard.addClass('card-invalid');
+                $(this).addClass('is-invalid');
+            }
+
+            // Disable select after an attempt
+            $(this).prop('disabled', true);
+        });
+    });
+</script>
+
+<style>
+    /* General Section Styling */
+
+    /* Main Title Styling */
+    .activity-main-title {
+        font-size: 3.2rem;
+        font-weight: 800; /* Extra bold */
+        color: #ff6f00; /* Vibrant orange */
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 3.5rem !important;
+    }
+
+    /* Activity Section Container */
+    .activity-section {
+        background-color: #ffffff;
+        border-radius: 1.5rem; /* More rounded */
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1); /* Stronger, softer shadow */
+        border: 3px solid #ffbb33; /* Fun yellow-orange border */
+        padding: 40px !important;
+    }
+
+    /* Activity Title (e.g., "Prefix Activity 1") */
+    .activity-title {
+        font-size: 2.2rem;
+        font-weight: bold;
+        color: #007bff; /* Bright blue */
+        margin-bottom: 2rem !important;
+        text-align: center;
+    }
+
+    .activity-type-label {
+        font-size: 1.6rem;
+        font-weight: normal;
+        color: #6c757d; /* Muted grey for type */
+        background-color: #e9ecef;
+        padding: 5px 12px;
+        border-radius: 15px;
+        vertical-align: middle;
+        margin-left: 10px;
+    }
+
+    /* Word Card (each individual prefix/suffix item) */
+    .word-card {
+        min-height: 150px; /* Ensure cards have some height */
+        background-color: #f8f9fa; /* Light grey background */
+        border: 3px solid #ced4da; /* Default border color */
+        border-radius: 15px; /* Very rounded corners */
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease; /* Smooth transitions for feedback */
+    }
+
+    /* Base Word Text */
+    .base-word {
+        font-size: 1.8rem; /* Larger font for words */
+        color: #343a40; /* Dark text */
+        text-transform: capitalize; /* Capitalize the first letter */
+    }
+
+    /* Select Dropdown Styling */
+    .form-select {
+        flex-grow: 1; /* Allow select to grow */
+        max-width: 180px; /* Max width for select to keep it neat */
+        font-size: 1.3rem; /* Larger font for options */
+        padding: 0.75rem 1.25rem;
+        border: 3px solid #6c757d; /* Default border for dropdown */
+        border-radius: 12px; /* Rounded dropdown */
+        background-color: #ffffff;
+        color: #495057;
+        appearance: none; /* Remove default arrow */
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 16px 12px;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .form-select:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+        outline: 0;
+    }
+
+    .form-select option {
+        font-size: 1.2rem;
+    }
+
+    .form-select .default-option {
+        color: #888; /* Grey out the "Choose..." option */
+    }
+
+    /* Feedback Styling */
+    .feedback-container {
+        min-height: 30px; /* Give space for feedback */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .feedback-icon {
+        font-size: 1.8rem; /* Large icon */
+        line-height: 1;
+    }
+
+    .feedback-text {
+        font-size: 1.2rem; /* Clear text feedback */
+    }
+
+    /* Correct Answer Feedback */
+    .card-valid {
+        border-color: #28a745; /* Green border */
+        background-color: #d4edda; /* Light green background */
+        box-shadow: 0 6px 15px rgba(40, 167, 69, 0.2); /* Green shadow */
+        animation: pulseGreen 0.5s ease-out; /* Little animation */
+    }
+
+    .card-valid .form-select {
+        border-color: #28a745 !important;
+        background-color: #e2f2e5 !important;
+        color: #155724;
+    }
+
+    .card-valid .base-word {
+        color: #155724;
+    }
+
+    .card-valid .feedback-icon {
+        color: #28a745;
+    }
+    .card-valid .feedback-text {
+        color: #28a745;
+    }
+
+    /* Incorrect Answer Feedback */
+    .card-invalid {
+        border-color: #dc3545; /* Red border */
+        background-color: #f8d7da; /* Light red background */
+        box-shadow: 0 6px 15px rgba(220, 53, 69, 0.2); /* Red shadow */
+        animation: shakeRed 0.5s ease-out; /* Shake animation */
+    }
+
+    .card-invalid .form-select {
+        border-color: #dc3545 !important;
+        background-color: #fceaea !important;
+        color: #721c24;
+    }
+
+    .card-invalid .base-word {
+        color: #721c24;
+    }
+
+    .card-invalid .feedback-icon {
+        color: #dc3545;
+    }
+    .card-invalid .feedback-text {
+        color: #dc3545;
+    }
+
+
+    /* Animations */
+    @keyframes pulseGreen {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes shakeRed {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) { /* Adjust for medium devices */
+        .activity-section {
+            padding: 30px !important;
+        }
+        .activity-title {
+            font-size: 2rem;
+        }
+        .activity-type-label {
+            font-size: 1.4rem;
+        }
+        .base-word {
+            font-size: 1.6rem;
+        }
+        .form-select {
+            font-size: 1.2rem;
+            max-width: 160px;
+        }
+    }
+
+    @media (max-width: 767px) { /* Adjust for small devices */
+        .activity-main-title {
+            font-size: 2.5rem;
+            margin-bottom: 2.5rem !important;
+        }
+        .activity-section {
+            padding: 20px !important;
+            border-radius: 1rem;
+        }
+        .activity-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem !important;
+        }
+        .activity-type-label {
+            font-size: 1.2rem;
+            padding: 3px 10px;
+        }
+        .word-card {
+            min-height: 120px;
+            padding: 15px !important;
+            border-radius: 12px;
+        }
+        .base-word {
+            font-size: 1.5rem;
+        }
+        .form-select {
+            font-size: 1.1rem;
+            padding: 0.6rem 1rem;
+            max-width: none; /* Allow full width on small screens */
+        }
+        .feedback-icon {
+            font-size: 1.5rem;
+        }
+        .feedback-text {
+            font-size: 1rem;
+        }
+        .word-input-group {
+            flex-direction: column; /* Stack select and word vertically */
+            align-items: center;
+        }
+        .word-input-group .me-2, .word-input-group .mb-2 { /* Adjust spacing for stacked items */
+            margin-right: 0 !important;
+            margin-bottom: 8px !important;
+        }
+    }
+</style>
+
+{% endblock %}

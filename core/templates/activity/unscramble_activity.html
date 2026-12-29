@@ -1,0 +1,514 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Unscramble Activity
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Keep existing .program-details-section margin-top, as per request */
+    .program-details-section {
+        /* Ensure it covers any base padding issues */
+        padding-top: 50px; 
+        padding-bottom: 50px;
+    }
+
+    /* Overall container for unscramble items */
+    .unscramble-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 40px; /* Increased gap for better separation */
+        justify-content: center;
+        padding: 20px; /* Add some padding around the items */
+    }
+
+    /* Individual unscramble puzzle card */
+    .unscramble-item {
+        background-color: #ffffff; /* White background */
+        border: 2px solid #ffccbc; /* Soft orange border */
+        padding: 25px; /* More padding */
+        border-radius: 18px; /* More rounded corners */
+        width: 45%; /* Slightly wider cards */
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); /* Stronger, softer shadow */
+        user-select: none;
+        transition: transform 0.2s ease-in-out; /* Smooth transition for hover/active */
+    }
+    .unscramble-item:hover {
+        transform: translateY(-5px); /* Lift effect on hover */
+    }
+
+    /* Image Styling */
+    .unscramble-image {
+        width: 100%;
+        max-height: 180px; /* Taller image */
+        object-fit: contain; /* Keeps aspect ratio */
+        margin-bottom: 20px; /* More space below image */
+        border-radius: 12px; /* Slightly rounded image corners */
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        border: 1px solid #ffe0b2; /* Subtle border for images */
+    }
+
+    /* Sentence Part and Blank Space */
+    .unscramble-item .sentence-display {
+        font-size: 1.3rem; /* Larger font for sentence parts */
+        margin-bottom: 20px; /* More space below sentence */
+        color: #4A148C; /* Deep purple text for clarity */
+        font-weight: 600; /* Slightly bolder */
+        text-align: center;
+    }
+    .blank-space {
+        display: inline-block;
+        min-width: 120px; /* Wider blank space */
+        height: 1.2em; /* Ensure height matches text */
+        vertical-align: middle; /* Align with text */
+        border-bottom: 3px solid #b39ddb; /* Thicker, purple-ish line */
+        margin: 0 8px; /* More margin */
+    }
+
+    /* Scrambled Letters Container (Word Bank) */
+    .scrambled-letters-bank {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px; /* Slightly more space between letters */
+        margin-bottom: 20px; /* More space below bank */
+        justify-content: center; /* Center the letters in the bank */
+        background-color: #f3e5f5; /* Light purple background for the bank */
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px dashed #ce93d8; /* Dashed border */
+        min-height: 60px; /* Ensure space even if empty */
+        align-items: center; /* Vertically align letters */
+    }
+
+    /* Individual Letter Buttons (draggable) */
+    .letter-btn {
+        padding: 12px 18px; /* Larger padding */
+        cursor: grab;
+        background-color: #e1bee7; /* Light purple for letters */
+        border: 1.5px solid #ab47bc; /* Medium purple border */
+        border-radius: 8px; /* More rounded */
+        font-weight: 700;
+        font-size: 1.3rem; /* Larger font for letters */
+        color: #4a148c; /* Deep purple text */
+        user-select: none;
+        transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    .letter-btn:hover {
+        background-color: #d8bfd8; /* Thistle on hover */
+        transform: translateY(-2px); /* Slight lift */
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    .letter-btn:active {
+        cursor: grabbing;
+        background-color: #c084d8; /* Darker purple on active */
+        transform: translateY(0);
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    /* Hide the original button when dragged */
+    .letter-btn.dragging {
+        opacity: 0.4;
+        transform: scale(0.9);
+    }
+
+    /* Drop Area for the Word */
+    .drop-area {
+        min-height: 60px; /* Taller drop area */
+        border: 3px dashed #b39ddb; /* Thicker, purple dashed border */
+        border-radius: 10px; /* More rounded */
+        padding: 12px;
+        display: flex;
+        gap: 10px; /* Space between dropped letters */
+        flex-wrap: wrap;
+        background-color: #fce4ec; /* Light pink background for drop area */
+        transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        align-items: center; /* Vertically center dropped letters */
+        justify-content: center; /* Center letters horizontally */
+        position: relative; /* For feedback icon positioning */
+    }
+    /* Placeholder text for empty drop area */
+    .drop-area::before {
+        content: 'Drop letters here';
+        position: absolute;
+        color: #9c27b0; /* Purple placeholder text */
+        font-style: italic;
+        font-size: 1.1rem;
+        pointer-events: none; /* Make it non-interactive */
+        opacity: 0.7;
+        {% comment %} Hide if there are children elements {% endcomment %}
+        display: var(--has-children, block);
+    }
+    .drop-area[data-has-children="true"]::before {
+        display: none;
+    }
+
+
+    .drop-area.drag-over {
+        background-color: #e3f2fd; /* Light blue on drag over */
+        border-color: #64b5f6; /* Medium blue border */
+        box-shadow: 0 0 15px 5px rgba(100, 181, 246, 0.4); /* Blue glow */
+    }
+    .drop-area.correct {
+        border-color: #4CAF50; /* Green border for correct */
+        background-color: #e8f5e9; /* Light green background */
+        box-shadow: 0 0 15px 5px rgba(76, 175, 80, 0.4); /* Green glow */
+    }
+    .drop-area.incorrect {
+        border-color: #F44336; /* Red border for incorrect */
+        background-color: #ffebee; /* Light red background */
+        animation: shake 0.5s; /* Shake animation */
+    }
+
+    /* Feedback Icon */
+    .feedback-icon-container {
+        font-size: 2.8rem;
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        transform: translateY(-50%);
+        z-index: 10;
+        pointer-events: none;
+        background-color: rgba(255, 255, 255, 0.8);
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        opacity: 0; /* Hidden by default */
+    }
+    .feedback-icon-container.correct-icon {
+        color: #4CAF50;
+        opacity: 1;
+        animation: pop-in 0.3s ease-out forwards;
+    }
+    .feedback-icon-container.incorrect-icon {
+        color: #F44336;
+        opacity: 1;
+        animation: pop-in 0.3s ease-out forwards;
+    }
+
+    /* Completion Message */
+    .completion-message-container {
+        min-height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 50px;
+    }
+    .completion-alert {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #28a745;
+        background-color: #d4edda;
+        border-color: #28a745;
+        border-radius: 25px;
+        padding: 25px 50px;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes pop-in {
+        0% { transform: scale(0.5); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes bounce-in {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    .animated-bounce-in {
+        animation: bounce-in 0.6s ease-out forwards;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .unscramble-container {
+            gap: 20px;
+            padding: 10px;
+        }
+        .unscramble-item {
+            width: 95%; /* Make items fill width on small screens */
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .unscramble-image {
+            max-height: 150px;
+            margin-bottom: 15px;
+        }
+        .unscramble-item .sentence-display {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+        .blank-space {
+            min-width: 90px;
+            margin: 0 5px;
+        }
+        .scrambled-letters-bank {
+            gap: 8px;
+            padding: 10px;
+            min-height: 50px;
+        }
+        .letter-btn {
+            padding: 10px 15px;
+            font-size: 1.1rem;
+        }
+        .drop-area {
+            min-height: 50px;
+            padding: 10px;
+            gap: 8px;
+        }
+        .drop-area::before {
+            font-size: 0.95rem;
+        }
+        .feedback-icon-container {
+            font-size: 2.2rem;
+            width: 50px;
+            height: 50px;
+            right: 10px;
+        }
+        .completion-alert {
+            font-size: 1.8rem;
+            padding: 15px 30px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .unscramble-item {
+            width: 100%; /* Full width on extra small screens */
+        }
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 2.5rem !important;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="activity-main-title text-center mb-5">Unscramble the Words!</h1>
+        <div class="program-details-wrapper">
+            <div class="row g-2 justify-content-center">
+                <div class="col-lg-12">
+                    <div class="unscramble-container">
+                        {% for activity in unscramble_activities %}
+                            <div class="unscramble-item" data-correct-word="{{ activity.word }}">
+                                {% if activity.image %}
+                                    <img src="{{ activity.image.url }}" alt="Image" class="unscramble-image">
+                                {% endif %}
+                                <p class="sentence-display">
+                                    {{ activity.sentence_part_1 }} 
+                                    <span class="blank-space"></span> 
+                                    {{ activity.sentence_part_2 }}
+                                </p>
+                                <div class="scrambled-letters-bank" id="letters-bank-{{ forloop.counter }}">
+                                    {% for letter in activity.scrambled_word %}
+                                        <button
+                                            id="letter-{{ forloop.parentloop.counter }}-{{ forloop.counter }}"
+                                            class="letter-btn"
+                                            draggable="true"
+                                            data-original-parent-id="letters-bank-{{ forloop.parentloop.counter }}"
+                                        >{{ letter }}</button>
+                                    {% endfor %}
+                                </div>
+                                <div class="drop-area" id="drop-{{ forloop.counter }}"
+                                     ondragover="handleDragOver(event)"
+                                     ondragleave="handleDragLeave(event)"
+                                     ondrop="handleDrop(event)">
+                                     {# Feedback icon container for this specific drop area #}
+                                     <div class="feedback-icon-container"></div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="col-12 text-center text-muted">
+                                <p>No unscramble activities available. Please add some activities!</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="completion-message-container text-center">
+                        {# JavaScript will populate this upon completion #}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let draggedElement = null;
+    let originalParentBank = null; // To keep track of the original bank for returning letters
+    let completedActivities = 0;
+    const totalActivities = document.querySelectorAll('.unscramble-item').length;
+
+    // --- Drag & Drop Handlers ---
+    function handleDragStart(event) {
+        draggedElement = event.target;
+        originalParentBank = draggedElement.parentElement; // Store the original parent
+        event.dataTransfer.setData("text/plain", draggedElement.id);
+        draggedElement.classList.add('dragging'); // Add dragging class for visual feedback
+    }
+
+    function handleDragOver(event) {
+        event.preventDefault(); // Crucial to allow dropping
+        // Add drag-over class only if the target is a drop-area
+        if (event.target.classList.contains('drop-area') || event.target.closest('.drop-area')) {
+            const dropArea = event.target.classList.contains('drop-area') ? event.target : event.target.closest('.drop-area');
+            dropArea.classList.add('drag-over');
+        }
+    }
+
+    function handleDragLeave(event) {
+        // Remove drag-over class from the specific drop-area being left
+        if (event.target.classList.contains('drop-area') || event.target.closest('.drop-area')) {
+            const dropArea = event.target.classList.contains('drop-area') ? event.target : event.target.closest('.drop-area');
+            dropArea.classList.remove('drag-over');
+        }
+    }
+
+    function handleDrop(event) {
+        event.preventDefault();
+        const dropArea = event.currentTarget; // The actual drop-area element
+        dropArea.classList.remove('drag-over'); // Remove highlight
+
+        if (!draggedElement) return; // No element being dragged
+
+        // Check if the drop target is itself or an element within the drop-area
+        const isDroppedOnLetterInSameArea = event.target.classList.contains('letter-btn') && event.target.closest('.drop-area') === dropArea;
+        
+        if (isDroppedOnLetterInSameArea) {
+            // If dropping on another letter within the drop area, insert before it
+            dropArea.insertBefore(draggedElement, event.target);
+        } else if (dropArea.classList.contains('drop-area')) {
+            // If dropping on the drop area itself (and not on another letter), append it
+            dropArea.appendChild(draggedElement);
+        } else {
+            // If dropped outside valid areas, return to original bank
+            returnToOriginalBank();
+            return;
+        }
+        
+        draggedElement.classList.remove('dragging'); // Remove dragging class
+        checkUnscramble(dropArea); // Check the word after dropping
+    }
+
+    // Function to return a letter to its original word bank
+    function returnToOriginalBank() {
+        if (draggedElement && originalParentBank) {
+            originalParentBank.appendChild(draggedElement);
+            // Reset styles and make draggable again
+            draggedElement.classList.remove('dragging', 'btn-success', 'btn-danger'); // Clean up any feedback classes
+            draggedElement.classList.add('letter-btn'); // Ensure it has original button styling
+            draggedElement.draggable = true;
+        }
+    }
+
+
+    // --- Word Checking Logic ---
+    function checkUnscramble(dropArea) {
+        const correctWord = dropArea.closest('.unscramble-item').dataset.correctWord.toLowerCase();
+        const currentWordArr = Array.from(dropArea.querySelectorAll('.letter-btn')).map(btn => btn.textContent.toLowerCase());
+        const currentWord = currentWordArr.join('');
+
+        const feedbackIconContainer = dropArea.querySelector('.feedback-icon-container');
+
+        // Clear previous feedback
+        dropArea.classList.remove('correct', 'incorrect');
+        feedbackIconContainer.innerHTML = '';
+        feedbackIconContainer.classList.remove('correct-icon', 'incorrect-icon');
+
+        // Update data attribute for placeholder visibility
+        dropArea.setAttribute('data-has-children', dropArea.children.length > 1); // +1 because of feedback-icon-container
+
+        // Only check if all expected letters are present (based on correctWord length)
+        // Or if the current word matches the correct word regardless of length (for partial builds)
+        if (currentWordArr.length === correctWord.length && currentWord === correctWord) {
+            // Correct!
+            dropArea.classList.add('correct');
+            feedbackIconContainer.innerHTML = '&#10003;'; // Checkmark
+            feedbackIconContainer.classList.add('correct-icon');
+            
+            // Make letters non-draggable
+            Array.from(dropArea.children).forEach(btn => {
+                if (btn.classList.contains('letter-btn')) {
+                    btn.draggable = false;
+                    btn.style.cursor = 'default';
+                }
+            });
+
+            // Prevent double counting if already complete
+            const item = dropArea.closest('.unscramble-item');
+            if (!item.dataset.completed || item.dataset.completed === 'false') {
+                completedActivities++;
+                item.dataset.completed = 'true';
+                checkAllComplete();
+            }
+
+        } else if (currentWordArr.length > 0 && currentWordArr.length === correctWord.length) {
+            // Incorrect, but all slots are filled
+            dropArea.classList.add('incorrect');
+            feedbackIconContainer.innerHTML = '&#10006;'; // X mark
+            feedbackIconContainer.classList.add('incorrect-icon');
+
+            // Briefly show red, then shake and clear
+            setTimeout(() => {
+                dropArea.classList.remove('incorrect');
+                feedbackIconContainer.innerHTML = '';
+                feedbackIconContainer.classList.remove('incorrect-icon');
+            }, 800); // Show red for 0.8s
+            
+            // Allow letters to be dragged again
+            Array.from(dropArea.children).forEach(btn => {
+                if (btn.classList.contains('letter-btn')) {
+                    btn.draggable = true;
+                    btn.style.cursor = 'grab';
+                }
+            });
+            const item = dropArea.closest('.unscramble-item');
+            item.dataset.completed = 'false'; // Reset completion status
+        } else {
+            // Still in progress, remove any previous incorrect feedback
+            dropArea.classList.remove('incorrect');
+            feedbackIconContainer.innerHTML = '';
+            feedbackIconContainer.classList.remove('incorrect-icon');
+            const item = dropArea.closest('.unscramble-item');
+            item.dataset.completed = 'false'; // Still not complete
+        }
+    }
+
+    // --- Overall Completion Check ---
+    function checkAllComplete() {
+        if (completedActivities === totalActivities) {
+            const completionMessageContainer = document.querySelector('.completion-message-container');
+            completionMessageContainer.innerHTML = `
+                <div class="alert alert-success completion-alert animated-bounce-in" role="alert">
+                    🎉 Amazing! You've unscrambled all the words! 🎉
+                </div>
+            `;
+            // Disable all remaining draggable words (already handled by checkUnscramble for correct words)
+        }
+    }
+
+    // --- DOM Load Listener ---
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.letter-btn').forEach(btn => {
+            btn.addEventListener('dragstart', handleDragStart);
+        });
+
+        // Initialize placeholder visibility based on initial state
+        document.querySelectorAll('.drop-area').forEach(dropArea => {
+            dropArea.setAttribute('data-has-children', dropArea.children.length > 1); // +1 for feedback-icon-container
+        });
+    });
+</script>
+
+{% endblock %}

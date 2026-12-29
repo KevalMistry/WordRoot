@@ -1,0 +1,445 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ activity.title|learner_label }} - Word Challenge
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+
+<section class="activity-details-section fix section-padding">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12 text-center mb-5">
+                <div class="activity-header">
+                    <h1 class="activity-title">✨ {{ activity.title|learner_label }} ✨</h1>
+                    <div class="category-badge">
+                        <span class="badge-icon">✍️</span>
+                        Word Challenge
+                    </div>
+                    <p class="activity-subtitle">Click on the correct words to reveal the answer!</p>
+                </div>
+            </div>
+
+            <div class="col-xl-10 offset-xl-1 col-lg-12">
+                {% for sentence in sentences %}
+                <div class="sentence-card mb-4">
+                    <div class="sentence-content">
+                        <h3 class="sentence-text">
+                            {% with correct_count=sentence.words.all|length %}
+                                {% if correct_count > 1 %}
+                                    <span class="fw-bold text-warning-custom hint-badge">💡 Hint: More than one answer!</span>
+                                {% endif %}
+                            {% endwith %}
+                            {% for word in sentence.sentence|split:" " %}
+                                {% with matched_word=sentence.words.all|filter_word:word %}
+                                    <button class="btn btn-interactive-word my-1 me-2"
+                                            data-word="{{ word }}"
+                                            data-correct="{% if matched_word %}true{% else %}false{% endif %}">
+                                        {{ word }}
+                                    </button>
+                                {% endwith %}
+                            {% endfor %}
+                        </h3>
+                    </div>
+                    <div class="card-decoration">
+                        <div class="star star-1">⭐</div>
+                        <div class="star star-2">🌟</div>
+                        <div class="sparkle sparkle-1">✨</div>
+                        <div class="sparkle sparkle-2">💫</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row mt-5">
+            <div class="col-12 text-center">
+                <div class="completion-message" style="display: none;">
+                    <h2>👏 Fantastic! 👏</h2>
+                    <p>You've completed the word challenge!</p>
+                    <div class="celebration-emojis">🎉🥳🌟💡🏆</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        let totalWords = $('.btn-interactive-word').length;
+        let answeredWords = 0; // Tracks unique word clicks for overall completion
+        let correctWordsNeeded = 0; // To track how many correct words there are in total
+        let correctWordsFound = 0; // To track how many correct words have been correctly identified by user
+
+        // Calculate total correct words needed for completion
+        $('.btn-interactive-word[data-correct="true"]').each(function() {
+            correctWordsNeeded++;
+        });
+
+        $('.btn-interactive-word').on('click', function () {
+            const $this = $(this);
+            const isCorrect = $this.data('correct') === true || $this.data('correct') === 'true';
+
+            // Prevent multiple clicks on the same word affecting completion count or animation
+            if ($this.hasClass('btn-success-active') || $this.hasClass('btn-danger-active')) {
+                return; // Already processed
+            }
+
+            // Remove any previous states if re-clicking after initial incorrect state (though current logic keeps them disabled)
+            $this.removeClass('btn-interactive-word-initial');
+
+            if (isCorrect) {
+                $this.addClass('btn-success-active');
+                $this.prop('disabled', true); // Disable after correct selection
+                correctWordsFound++;
+                // new Audio('/static/sounds/success.mp3').play(); // Uncomment if you have audio
+            } else {
+                $this.addClass('btn-danger-active');
+                // new Audio('/static/sounds/error.mp3').play(); // Uncomment if you have audio
+                setTimeout(() => {
+                    $this.removeClass('btn-danger-active').addClass('btn-interactive-word'); // Revert to original style after a delay
+                }, 1000);
+            }
+
+            // Check for overall completion only if all correct words have been found
+            if (correctWordsFound === correctWordsNeeded) {
+                setTimeout(() => {
+                    $('.completion-message').fadeIn(1000);
+                    createConfetti();
+                }, 700); // Slight delay for final word animation
+            }
+        });
+
+        // Simple confetti effect (reused from previous template)
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = $('<div class="confetti">🎊</div>');
+                    confetti.css({
+                        position: 'fixed',
+                        top: '-10px',
+                        left: Math.random() * 100 + '%',
+                        zIndex: 9999,
+                        fontSize: Math.random() * 20 + 15 + 'px',
+                        animation: `confetti-fall ${Math.random() * 3 + 2}s linear forwards`
+                    });
+                    $('body').append(confetti);
+                    setTimeout(() => confetti.remove(), 5000);
+                }, i * 100);
+            }
+        }
+    });
+</script>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    /* Global Styles */
+    body {
+        min-height: 100vh;
+        font-family: 'Poppins', sans-serif;
+        background: #f0f2f5; /* Light background for contrast */
+    }
+
+    /* Activity Header */
+    .activity-header {
+        padding: 40px;
+        border-radius: 25px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .activity-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 10px,
+            rgba(255,255,255,0.1) 10px,
+            rgba(255,255,255,0.1) 20px
+        );
+        animation: float 20s linear infinite;
+    }
+
+    .activity-title {
+        font-family: 'Fredoka One', cursive;
+        font-size: 3rem;
+        color: #2c3e50;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 2;
+    }
+
+    .category-badge {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255,255,255,0.9);
+        padding: 12px 25px;
+        border-radius: 50px;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 1.1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 2;
+    }
+
+    .badge-icon {
+        margin-right: 8px;
+        font-size: 1.3rem;
+    }
+
+    .activity-subtitle {
+        font-size: 1.2rem;
+        color: #34495e;
+        margin-top: 15px;
+        font-weight: 500;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Sentence Cards */
+    .sentence-card {
+        background: linear-gradient(145deg, #ffffff, #f8f9fa);
+        border-radius: 25px;
+        padding: 30px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        border: 3px solid transparent;
+        background-clip: padding-box;
+    }
+
+    .sentence-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+    }
+
+    .sentence-content {
+        margin-bottom: 20px;
+    }
+
+    .sentence-text {
+        font-family: 'Poppins', sans-serif; /* Keep question text readable */
+        font-size: 1.4rem;
+        color: #34495e;
+        line-height: 1.8; /* Increased line-height for better readability */
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    /* Word Buttons */
+    .btn-interactive-word {
+        background-color: #bbdefb; /* Light blue initial state */
+        color: #2c3e50;
+        border: 2px solid #90caf9;
+        border-radius: 20px;
+        padding: 8px 18px;
+        font-weight: 600;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        font-size: 1.1rem;
+    }
+
+    .btn-interactive-word:hover {
+        background-color: #81d4fa; /* Darker blue on hover */
+        border-color: #4fc3f7;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-interactive-word:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* Correct/Incorrect States */
+    .btn-success-active {
+        background-color: #28a745 !important;
+        border-color: #218838 !important;
+        color: white !important;
+        animation: pulse-green 0.6s ease;
+        pointer-events: none; /* Disable after correct click */
+    }
+
+    .btn-danger-active {
+        background-color: #dc3545 !important;
+        border-color: #c82333 !important;
+        color: white !important;
+        animation: shake 0.6s ease;
+    }
+
+    .hint-badge {
+        background-color: #fff3cd;
+        color: #856404;
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin-right: 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    /* Card Decorations (reused from quiz) */
+    .card-decoration {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        overflow: hidden;
+    }
+
+    .star, .sparkle {
+        position: absolute;
+        font-size: 1.5rem;
+        opacity: 0.3;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .star-1 {
+        top: 10px;
+        left: 10px;
+        animation-delay: -2s;
+    }
+
+    .star-2 {
+        bottom: 10px;
+        right: 10px;
+        animation-delay: -4s;
+    }
+
+    .sparkle-1 {
+        top: 50px;
+        left: 15px;
+        animation-delay: -1s;
+    }
+
+    .sparkle-2 {
+        bottom: 50px;
+        right: 15px;
+        animation-delay: -3s;
+    }
+
+    /* Completion Message (reused from quiz) */
+    .completion-message {
+        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        padding: 40px;
+        border-radius: 25px;
+        text-align: center;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    }
+
+    .completion-message h2 {
+        font-family: 'Fredoka One', cursive;
+        font-size: 2.5rem;
+        color: #2c3e50;
+        margin-bottom: 15px;
+    }
+
+    .completion-message p {
+        font-size: 1.3rem;
+        color: #34495e;
+        margin-bottom: 20px;
+    }
+
+    .celebration-emojis {
+        font-size: 2rem;
+        letter-spacing: 10px;
+        animation: bounce 2s infinite;
+    }
+
+    /* Animations (reused from quiz) */
+    @keyframes float {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-20px) rotate(180deg); }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0) scale(1); }
+        40%, 43% { transform: translate3d(0,-15px,0) scale(1.1); }
+        70% { transform: translate3d(0,-7px,0) scale(1.05); }
+        90% { transform: translate3d(0,-2px,0) scale(1.02); }
+    }
+
+    @keyframes pulse-green {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(40, 167, 69, 0.3); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    @keyframes confetti-fall {
+        0% {
+            transform: translateY(-100vh) rotate(0deg);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0;
+        }
+    }
+
+    /* Responsive Design (reused and adjusted) */
+    @media (max-width: 768px) {
+        .activity-title {
+            font-size: 2.2rem;
+        }
+
+        .sentence-text {
+            font-size: 1.2rem;
+        }
+
+        .btn-interactive-word {
+            padding: 7px 15px;
+            font-size: 1rem;
+        }
+
+        .sentence-card {
+            margin-bottom: 30px;
+            padding: 25px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .activity-header {
+            padding: 25px;
+        }
+
+        .activity-title {
+            font-size: 1.8rem;
+        }
+
+        .sentence-card {
+            padding: 20px;
+        }
+
+        .hint-badge {
+            margin-bottom: 10px; /* Adjust spacing for smaller screens */
+        }
+    }
+</style>
+
+{% endblock %}

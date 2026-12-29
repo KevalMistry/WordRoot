@@ -1,0 +1,431 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Word Match Fun!
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %} {# Make sure your custom_filters are correctly set up to include 'shuffle' and 'split' #}
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="activity-main-title text-center mb-5">Match the Words!</h1>
+        <div class="program-details-wrapper">
+            <div class="table-responsive-sm custom-table-wrapper">
+                <table class="table table-custom table-bordered align-middle">
+                    <thead>
+                        <tr class="table-header-row">
+                            <th class="text-center word-col">Main Word</th>
+                            <th class="text-center synonym-col">Drag</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for activity in synonym_antonym_activities %}
+                            {% for pair in activity.word_pairs.all %}
+                                <tr class="word-pair-row">
+                                    <td class="text-center main-word-cell align-middle">{{ pair.main_word|capfirst }}</td>
+                                    <td class="drop-zone synonym-cell" data-expected="{{ pair.synonym|lower }}"
+                                        ondragover="handleDragOver(event, this)"
+                                        ondragleave="handleDragLeave(event, this)"
+                                        ondrop="handleDrop(event, this)">
+                                        <span class="placeholder-text">Drag Synonym Here</span>
+                                    </td>
+                                    <td class="drop-zone antonym-cell" data-expected="{{ pair.antonym|lower }}"
+                                        ondragover="handleDragOver(event, this)"
+                                        ondragleave="handleDragLeave(event, this)"
+                                        ondrop="handleDrop(event, this)">
+                                        <span class="placeholder-text">Drag Antonym Here</span>
+                                    </td>
+                                </tr>
+                                {# NEW ROW FOR DRAGGABLE OPTIONS FOR THIS SPECIFIC PAIR #}
+                                <tr class="drag-options-row">
+                                    <td colspan="3" class="text-center p-3">
+                                        <div class="d-flex flex-wrap justify-content-center gap-3 available-options-container">
+                                            {# Shuffle the current pair's synonym and antonym #}
+                                            {% with options_for_pair=pair.synonym|add:","|add:pair.antonym|split:","|shuffle %}
+                                                {% for option in options_for_pair %}
+                                                    <div draggable="true"
+                                                         class="drag-option btn btn-outline-info btn-lg"
+                                                         data-value="{{ option|lower }}"
+                                                         ondragstart="handleDragStart(event)">
+                                                        {{ option|capfirst }}
+                                                    </div>
+                                                {% endfor %}
+                                            {% endwith %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted p-4">No word pairs found for this activity.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="completion-message-container text-center mt-5">
+                {# This will be populated by JavaScript upon completion #}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let draggedElement = null;
+    let originalParentContainer = null;
+    let correctMatches = 0;
+    
+    // Calculate total expected matches (2 slots per word pair: 1 synonym + 1 antonym for each pair)
+    const totalExpectedMatches = document.querySelectorAll('.drop-zone').length;
+
+    function handleDragStart(event) {
+        draggedElement = event.target;
+        originalParentContainer = draggedElement.parentElement;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggedElement.dataset.value);
+        draggedElement.classList.add('is-dragging');
+    }
+
+    function handleDragOver(event, dropZone) {
+        event.preventDefault(); // Crucial to allow dropping
+        // Only highlight if the drop zone is empty (no .drag-option inside it)
+        if (!dropZone.querySelector('.drag-option')) {
+            dropZone.classList.add('drag-over');
+        }
+    }
+
+    function handleDragLeave(event, dropZone) {
+        dropZone.classList.remove('drag-over');
+    }
+
+    function handleDrop(event, dropZone) {
+        event.preventDefault();
+        dropZone.classList.remove('drag-over');
+
+        const expectedValue = dropZone.getAttribute('data-expected').trim();
+        const droppedValue = draggedElement.dataset.value.trim();
+
+        draggedElement.classList.remove('is-dragging'); // Remove dragging style
+
+        // Check if the drop zone is empty and the value is correct
+        if (!dropZone.querySelector('.drag-option') && expectedValue === droppedValue) {
+            // Correct drop
+            dropZone.innerHTML = ''; // Clear placeholder
+            dropZone.appendChild(draggedElement);
+            draggedElement.classList.remove('btn-outline-info');
+            draggedElement.classList.add('btn-success', 'dropped-correctly');
+            draggedElement.draggable = false; // Make it non-draggable once correctly placed
+
+            // Mark the drop zone as correct
+            dropZone.classList.add('drop-correct');
+            dropZone.classList.remove('drop-incorrect'); // In case it was previously marked incorrect
+            
+            correctMatches++;
+            checkCompletion();
+
+        } else {
+            // Incorrect drop or zone already occupied: visually indicate and return to original place
+            dropZone.classList.add('drop-incorrect');
+            setTimeout(() => {
+                dropZone.classList.remove('drop-incorrect');
+                // Only return to original spot if it's not already correctly placed elsewhere
+                if (!draggedElement.classList.contains('dropped-correctly')) {
+                    originalParentContainer.appendChild(draggedElement); // Return to original spot
+                    draggedElement.classList.remove('btn-success', 'btn-danger'); // Clean up styles
+                    draggedElement.classList.add('btn-outline-info'); // Revert to original style
+                }
+            }, 800); // Short delay to show incorrect feedback
+        }
+    }
+
+    function checkCompletion() {
+        if (correctMatches === totalExpectedMatches) {
+            const completionMessageContainer = document.querySelector('.completion-message-container');
+            completionMessageContainer.innerHTML = `
+                <div class="alert alert-success completion-alert animated-bounce-in" role="alert">
+                    🎉 Fantastic! You've matched all the words! 🎉
+                </div>
+            `;
+            // Disable all remaining draggable options (though there shouldn't be any if all are matched)
+            document.querySelectorAll('.drag-option').forEach(el => {
+                el.draggable = false;
+                el.style.cursor = 'default';
+            });
+        }
+    }
+</script>
+
+<style>
+    /* General Section Styling */
+    .program-details-section {
+        background-color: #fce4ec; /* Soft pinkish background - inviting */
+        padding-bottom: 60px;
+    }
+
+    /* Main Activity Title */
+    .activity-main-title {
+        font-size: 3.2rem;
+        font-weight: 800; /* Extra bold */
+        color: #e91e63; /* Deep pink */
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 3.5rem !important;
+    }
+
+    /* Custom Table Styling */
+    .custom-table-wrapper {
+        background-color: #ffffff;
+        border-radius: 1.5rem; /* More rounded */
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.12); /* Stronger, softer shadow */
+        overflow: hidden; /* Ensures rounded corners apply to content */
+        border: 4px solid #f8bbd0; /* Soft pink border */
+    }
+
+    .table-custom {
+        margin-bottom: 0; /* Remove default table margin */
+    }
+
+    .table-custom th, .table-custom td {
+        border-color: #ffe0f0; /* Lighter border for cells */
+        padding: 15px; /* More padding for spacious feel */
+        font-size: 1.3rem; /* Readable font size */
+        color: #333;
+    }
+
+    .table-header-row {
+        background-color: #f06292; /* Vibrant pink header */
+        color: #fff;
+        font-weight: bold;
+        font-size: 1.5rem;
+    }
+
+    .table-header-row th {
+        border-bottom: 4px solid #e91e63 !important; /* Stronger border under header */
+    }
+
+    .word-pair-row .main-word-cell {
+        background-color: #fce4ec; /* Light pink for the main word column */
+        font-weight: bold;
+        color: #880e4f; /* Darker pink for main words */
+    }
+
+    /* Drop Zone Styling */
+    .drop-zone {
+        min-height: 60px; /* Taller drop zones */
+        border: 3px dashed #bbdefb; /* Light blue dashed border */
+        border-radius: 10px; /* Rounded drop zones */
+        background-color: #e3f2fd; /* Very light blue background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease-in-out;
+        color: #90a4ae; /* Grey placeholder text */
+        font-size: 1.1rem;
+        font-style: italic;
+    }
+
+    .drop-zone .placeholder-text {
+        pointer-events: none; /* Make text non-interactive for dragging */
+    }
+
+    /* Drop zone feedback */
+    .drop-zone.drag-over {
+        border-color: #4fc3f7; /* Brighter blue when dragging over */
+        background-color: #bbdefb;
+        transform: scale(1.02);
+    }
+
+    .drop-zone.drop-correct {
+        border-color: #8ce196; /* Green border for correct drop */
+        background-color: #e8f5e9; /* Light green background */
+    }
+
+    .drop-zone.drop-incorrect {
+        border-color: #ef5350; /* Red border for incorrect drop */
+        background-color: #ffebee; /* Light red background */
+        animation: shake 0.5s; /* Shake animation */
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    /* Drag Options Row Styling (specific to each main word pair) */
+    .drag-options-row {
+        background-color: #fff8e1; /* Light yellow background for option row */
+        border-top: 2px solid #ffecb3; /* Separator border */
+    }
+
+    .available-options-container {
+        min-height: 80px; /* Ensure space even if empty */
+        align-items: center;
+    }
+
+    .drag-option {
+        cursor: grab;
+        padding: 10px 20px; /* Larger padding for easier grabbing */
+        font-size: 1.4rem; /* Larger text for options */
+        font-weight: bold;
+        border-radius: 30px; /* Pill shape */
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        border: 2px solid #4fc3f7; /* Light blue border for options */
+        color: #0288d1; /* Dark blue text */
+        background-color: #e0f7fa; /* Very light blue background */
+    }
+
+    .drag-option:hover:not(.dropped-correctly) {
+        transform: translateY(-3px); /* Lift on hover */
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .drag-option.is-dragging {
+        opacity: 0.6; /* Fade when dragging */
+        transform: scale(0.95);
+    }
+
+    .drag-option.btn-success { /* For correct drops */
+        background-color: #8ce196 !important; /* Green */
+        border-color: #4CAF50 !important;
+        color: #fff !important;
+        cursor: default;
+    }
+
+    .drag-option.dropped-correctly {
+        pointer-events: none; /* Disable clicks/drags once correctly placed */
+        /* Animation when dropped */
+        animation: pop-in 0.3s ease-out;
+    }
+
+    @keyframes pop-in {
+        0% { transform: scale(0.5); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Completion Message */
+    .completion-message-container {
+        min-height: 100px; /* Ensure space for message */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .completion-alert {
+        font-size: 2.2rem; /* Big and bold message */
+        font-weight: bold;
+        color: #28a745; /* Vibrant green */
+        background-color: #d4edda; /* Light green background */
+        border-color: #28a745;
+        border-radius: 25px; /* More rounded alert */
+        padding: 20px 40px;
+        box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3); /* Green glow effect */
+    }
+
+    /* Simple bounce-in animation */
+    @keyframes bounce-in {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+    .animated-bounce-in {
+        animation: bounce-in 0.6s ease-out forwards;
+    }
+
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.8rem;
+        }
+        .table-custom th, .table-custom td {
+            font-size: 1.1rem;
+            padding: 12px;
+        }
+        .drop-zone {
+            min-height: 50px;
+            font-size: 1rem;
+        }
+        .drag-option {
+            padding: 8px 15px;
+            font-size: 1.2rem;
+        }
+        .completion-alert {
+            font-size: 1.8rem;
+            padding: 15px 30px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 2.5rem !important;
+        }
+        .table-custom thead {
+            display: none; /* Hide table headers on small screens */
+        }
+        .table-custom, .table-custom tbody, .table-custom tr, .table-custom td {
+            display: block; /* Make table elements behave like blocks */
+            width: 100%;
+        }
+        .table-custom tr {
+            margin-bottom: 1.5rem;
+            border: 2px solid #f8bbd0; /* Re-add border to individual "rows" */
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            background-color: #fff;
+        }
+        .table-custom td {
+            border: none; /* Remove individual cell borders */
+            position: relative;
+            padding-left: 50%; /* Space for pseudo-element labels */
+            text-align: right !important;
+            padding-right: 15px; /* Ensure padding on right */
+        }
+        .table-custom td::before { /* Add pseudo-element labels */
+            content: attr(class) ": ";
+            position: absolute;
+            left: 15px;
+            width: 45%;
+            padding-right: 10px;
+            white-space: nowrap;
+            text-align: left;
+            font-weight: bold;
+            color: #e91e63; /* Pink label */
+            font-size: 1.1rem;
+            text-transform: capitalize;
+        }
+        .table-custom td.main-word-cell::before { content: "Word: "; }
+        .table-custom td.synonym-cell::before { content: "Synonym: "; }
+        .table-custom td.antonym-cell::before { content: "Antonym: "; }
+
+        .drag-options-row td {
+            background-color: #fff8e1; /* Maintain distinct background */
+            text-align: center !important;
+            padding-left: 15px; /* Adjust padding for non-labeled row */
+        }
+        .drag-options-row td::before {
+            content: none; /* Remove pseudo-element from this row */
+        }
+
+        .drop-zone {
+            min-height: 45px;
+            font-size: 0.95rem;
+        }
+        .drag-option {
+            padding: 6px 12px;
+            font-size: 1.1rem;
+        }
+        .completion-alert {
+            font-size: 1.5rem;
+            padding: 10px 20px;
+        }
+    }
+</style>
+
+{% endblock %}

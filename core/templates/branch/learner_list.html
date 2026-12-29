@@ -1,0 +1,74 @@
+{% extends "branch/base.html" %}
+{% block title %}Learners | Branch Dashboard{% endblock %}
+{% block page_title %}Learners{% endblock %}
+{% block page_subtitle %}Manage learner accounts for {{ branch.name|default:"your branch" }}.{% endblock %}
+
+{% block content %}
+<section class="wr-card wr-panel">
+  <div class="wr-panel-head">
+    <div>
+      <h2>Branch learners</h2>
+      <p>Create learner accounts, assign content groups, and review progress.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <form method="get" class="wr-search">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search username, name, email">
+        <button type="submit" class="wr-btn wr-btn-outline">Search</button>
+      </form>
+      <a class="wr-btn wr-btn-primary" href="{% url 'branch_learner_create' %}">Add learner</a>
+    </div>
+  </div>
+
+  {% if learners %}
+    <div style="overflow:auto;">
+      <table class="wr-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Name</th>
+            <th>Content group</th>
+            <th>Status</th>
+            <th>Progress</th>
+            <th>Scores</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for learner in learners %}
+          <tr>
+            <td>
+              <a class="wr-link" href="{% url 'branch_learner_detail' learner.pk %}">{{ learner.username }}</a>
+              {% if learner.email %}<div class="wr-muted" style="font-size:12px;margin-top:3px;">{{ learner.email }}</div>{% endif %}
+            </td>
+            <td>{{ learner.get_full_name|default:"—" }}</td>
+            <td>{% if learner.content_group %}{{ learner.content_group.name }}{% else %}<span class="wr-muted">Not assigned</span>{% endif %}</td>
+            <td>
+              {% if learner.is_active %}
+                <span class="wr-pill wr-pill-green">Active</span>
+              {% else %}
+                <span class="wr-pill wr-pill-gray">Inactive</span>
+              {% endif %}
+            </td>
+            <td>{{ learner.completed_count }}</td>
+            <td>{{ learner.score_count }}</td>
+            <td style="white-space:nowrap;">
+              <a class="wr-link" href="{% url 'branch_learner_detail' learner.pk %}">View</a>
+              <span class="wr-muted">/</span>
+              <a class="wr-link" href="{% url 'branch_learner_edit' learner.pk %}">Edit</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="wr-empty">
+      {% if q %}
+        No learners matched "{{ q }}".
+      {% else %}
+        No learners in this branch yet. <a class="wr-link" href="{% url 'branch_learner_create' %}">Add the first learner</a>.
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,623 @@
+{% load static custom_filters %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <meta name="description" content="Playful reading, spelling, phonics, and language activities for curious young learners and their families.">
+  <title>WordRoots — little learners, big words</title>
+  <link rel="icon" type="image/x-icon" sizes="any" href="{% static 'img/logo/favicon.ico' %}?v=1">
+  <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/logo/rooty-favicon.png' %}?v=1">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="apple-touch-icon" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/wordroots-demo.css' %}?v=9">
+  <link rel="stylesheet" href="{% static 'css/wordroots-shell.css' %}">
+  <link rel="stylesheet" href="{% static 'css/wordroots-media.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/wordroots-tour.css' %}?v=4">
+  <script src="{% static 'js/wordroots-announcement.js' %}?v=2" defer></script>
+  <script src="{% static 'js/wordroots-demo.js' %}?v=2" defer></script>
+  <script src="{% static 'js/wordroots-tour.js' %}?v=10" defer></script>
+</head>
+<body data-tour-page="home"
+      data-tour-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+      data-tour-prompted="{% if user.is_authenticated %}{{ user.website_tour_prompted|yesno:'true,false' }}{% else %}false{% endif %}"
+      data-tour-home-url="{% url 'index' %}"
+      data-tour-about-url="{% url 'about' %}"
+      data-tour-blog-url="{% url 'blog_list' %}"
+      data-tour-videos-url="{% url 'video_course_list' %}"
+      data-tour-login-url="{% url 'login' %}"
+      data-tour-voice-base="{% static 'Rooty_Voices/' %}">
+  <div class="announcement">
+    <span class="announcement-sparkle" aria-hidden="true">✦</span>
+    <span data-announcement-text>Big adventures begin with little words</span>
+    <span class="announcement-sparkle" aria-hidden="true">✦</span>
+  </div>
+
+  <header class="site-header">
+    <nav class="nav-shell" aria-label="Main navigation" data-tour-target="site-navigation">
+      <a class="brand" href="#home" aria-label="WordRoots home">
+        <span class="brand-logo-frame">
+          <img class="brand-logo" src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+        </span>
+      </a>
+
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-menu" aria-label="Open navigation">
+        <span></span><span></span><span></span>
+      </button>
+
+      <div class="nav-links" id="primary-menu">
+        <a class="nav-link active" href="#home">Home</a>
+        <a class="nav-link" href="#activities">Activities</a>
+        <a class="nav-link" href="#learning-library">All lessons</a>
+        <a class="nav-link" href="#video-courses">Video courses</a>
+        <a class="nav-link" href="#blogs">Blog</a>
+        <a class="nav-link" href="#about">Our story</a>
+        <a class="nav-link" href="#founder">Founder</a>
+        <a class="nav-link" href="#visit">Find us</a>
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.role == 'super_admin' %}
+        <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+        {% elif user.role == 'branch_admin' %}
+        <a class="nav-link" href="{% url 'branch_dashboard' %}">Branch dashboard</a>
+        {% endif %}
+        <form class="nav-logout-form" method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="nav-link nav-logout-button" type="submit">Log out</button>
+        </form>
+        {% else %}
+        <a class="nav-link" href="{% url 'login' %}">Login</a>
+        {% endif %}
+        <a class="nav-cta" href="tel:+919974676747">Let’s talk <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section-wrap" id="home">
+      <div class="hero-copy reveal" data-tour-target="home-welcome">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> A happy place to grow</span>
+        <h1>Little words.<br><span>Big adventures.</span></h1>
+        <p class="hero-description">Pick a trail, choose a lesson, and discover new words, sounds, and stories. Every little try helps you grow.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#activities">Find a fun activity <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="#about">Meet WordRoots <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-note">
+          <span class="avatar-stack" aria-hidden="true"><i>😊</i><i>📚</i><i>✨</i></span>
+          <span>Made for little learners<br><strong>and the grown-ups cheering them on</strong></span>
+        </div>
+      </div>
+
+      <div class="hero-art reveal" aria-label="A young learner enjoying a drawing activity">
+        <div class="art-sun" aria-hidden="true"></div>
+        <span class="floating-note note-one" aria-hidden="true">A is for adventure!</span>
+        <span class="floating-note note-two" aria-hidden="true">✦</span>
+        <div class="hero-photo">
+          <img src="{% static 'img/about/04.png' %}" alt="A young child enjoying a creative learning activity">
+        </div>
+        <div class="photo-caption"><span class="caption-icon" aria-hidden="true">✎</span><span>Learn a little.<br><strong>Shine a lot.</strong></span></div>
+        <div class="mascot-space">
+          <span class="mascot-spark" aria-hidden="true">✦</span>
+          <img class="mascot-bird" src="{% static 'img/demo/rooty-bird.png' %}" alt="Rooty, the WordRoots bird mascot">
+          <span class="mascot-label" id="mascot-message" aria-live="polite" aria-atomic="true">Hi, I’m Rooty! Pick a trail and let’s explore.</span>
+        </div>
+        <span class="doodle-star star-a" aria-hidden="true">✦</span>
+        <span class="doodle-star star-b" aria-hidden="true">✧</span>
+      </div>
+      <a class="scroll-cue" href="#activities"><span></span> Scroll to explore</a>
+    </section>
+
+    <section class="learning-strip" aria-label="Learning benefits">
+      <div class="strip-inner">
+        <span><b>✿</b> Playful by design</span><i aria-hidden="true">•</i>
+        <span><b>✦</b> Made for growing minds</span><i aria-hidden="true">•</i>
+        <span><b>♡</b> Progress with a smile</span>
+      </div>
+    </section>
+
+    <section class="activities section-wrap" id="activities">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Pick your next adventure</span>
+          <h2>What would you like to <span>play?</span></h2>
+        </div>
+        <p>Tap a trail to find a lesson that sounds fun.</p>
+      </div>
+      <div class="adventure-intro" aria-label="Choose a learning trail">
+        <div class="adventure-intro-top">
+          <span class="progress-map-icon" aria-hidden="true">🗺️</span>
+          <div class="progress-intro">
+            <strong>Your adventure trail</strong>
+            <span id="trail-message" aria-live="polite">Pick a trail to find your lessons.</span>
+            {% if user.is_authenticated %}
+              <span class="trail-saved-progress" aria-live="polite">
+                {% if completed_activity_count %}
+                  You’ve saved {{ completed_activity_count }} different activities to your trail.
+                {% else %}
+                  Finish a lesson and save it to start your trail.
+                {% endif %}
+              </span>
+            {% else %}
+              <a class="trail-saved-progress" href="{% url 'login' %}">Sign in to save your trail.</a>
+            {% endif %}
+          </div>
+          <span class="trail-count" id="trail-count" aria-live="polite">Pick a trail</span>
+        </div>
+      </div>
+      <div class="adventure-categories reveal" role="tablist" aria-label="Choose a lesson category" data-tour-target="home-trails">
+        <button class="adventure-category active" id="trail-tab-phonics" type="button" role="tab" aria-selected="true" aria-controls="library-phonics" data-filter="phonics">
+          <span class="category-card-icon" aria-hidden="true"><img src="{% static 'img/activities/phonics.svg' %}" alt=""></span>
+          <span class="category-card-title">Phonics</span>
+          <span class="category-card-description">Sounds, letters & rhymes</span>
+          <span class="category-card-footer"><span class="category-lesson-count"><b data-category-count>0</b> lessons</span><span class="category-open">Explore <span aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="adventure-category" id="trail-tab-grammar" type="button" role="tab" aria-selected="false" aria-controls="library-grammar" data-filter="grammar">
+          <span class="category-card-icon" aria-hidden="true"><img src="{% static 'img/activities/grammar.svg' %}" alt=""></span>
+          <span class="category-card-title">Grammar</span>
+          <span class="category-card-description">Make sentences make sense</span>
+          <span class="category-card-footer"><span class="category-lesson-count"><b data-category-count>0</b> lessons</span><span class="category-open">Explore <span aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="adventure-category" id="trail-tab-reading" type="button" role="tab" aria-selected="false" aria-controls="library-reading" data-filter="reading">
+          <span class="category-card-icon" aria-hidden="true"><img src="{% static 'img/activities/reading.svg' %}" alt=""></span>
+          <span class="category-card-title">Reading</span>
+          <span class="category-card-description">Stories & read-alongs</span>
+          <span class="category-card-footer"><span class="category-lesson-count"><b data-category-count>0</b> lessons</span><span class="category-open">Explore <span aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="adventure-category" id="trail-tab-word-play" type="button" role="tab" aria-selected="false" aria-controls="library-word-play" data-filter="word-play">
+          <span class="category-card-icon" aria-hidden="true"><img src="{% static 'img/activities/word-play.svg' %}" alt=""></span>
+          <span class="category-card-title">Word play</span>
+          <span class="category-card-description">New words, spelling & puzzles</span>
+          <span class="category-card-footer"><span class="category-lesson-count"><b data-category-count>0</b> lessons</span><span class="category-open">Explore <span aria-hidden="true">→</span></span></span>
+        </button>
+      </div>
+      <p class="activity-hint" aria-live="polite">Tap a trail to see lessons you can play.</p>
+    </section>
+
+    <section class="backend-library section-wrap" id="learning-library" aria-labelledby="library-title" data-tour-target="home-library">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> From your WordRoots library</span>
+          <h2 id="library-title">Choose a lesson and <span>let’s play!</span></h2>
+        </div>
+        <p>Your list shows the lessons ready for your account. Choose one to get started.</p>
+      </div>
+
+      <div class="library-grid">
+        <article class="library-card" id="library-reading" role="tabpanel" aria-labelledby="trail-tab-reading" data-library-category="reading" hidden>
+          <span class="library-kicker">READING & LISTENING</span>
+          <h3>Stories and read-alongs</h3>
+          {% for category in header_categories %}
+            {% get_visible_readings category user_readings as visible_readings %}
+            {% if visible_readings %}
+            <h4>{{ category.name|learner_label }}</h4>
+            <ul class="library-links">
+              {% for reading in visible_readings %}
+              <li><a href="{% url 'reading_detail' slug=reading.slug %}">{{ reading.name|learner_label }} <span aria-hidden="true">→</span></a></li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          {% endfor %}
+          {% if 'beginner' in phonics_levels %}
+          <ul class="library-links">
+            <li><a href="{% url 'read_listen_list' 'beginner' %}">Beginner listen & read <span aria-hidden="true">→</span></a></li>
+          </ul>
+          {% endif %}
+          {% if 'intermediate' in phonics_levels %}
+          <ul class="library-links">
+            <li><a href="{% url 'read_listen_list' 'intermediate' %}">Intermediate listen & read <span aria-hidden="true">→</span></a></li>
+          </ul>
+          {% endif %}
+        </article>
+
+        <article class="library-card" id="library-word-play" role="tabpanel" aria-labelledby="trail-tab-word-play" data-library-category="word-play" hidden>
+          <span class="library-kicker">WORD PLAY</span>
+          <h3>Vocabulary activities</h3>
+          {% for category in categories %}
+            {% if category.activities.all %}
+            <h4>{{ category.name|learner_label }}</h4>
+            <ul class="library-links">
+              {% if user.is_authenticated %}
+                {% if user.content_group %}
+                  {% if user.content_group.activities.all %}
+                    {% for activity in category.activities.all %}
+                      {% if activity in user.content_group.activities.all %}
+                      <li><a href="{% url 'generic_activity_detail' category.slug activity.title|slugify %}">{{ activity.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                      {% endif %}
+                    {% endfor %}
+                  {% elif user.content_group.categories.all %}
+                    {% if category in user.content_group.categories.all %}
+                      {% for activity in category.activities.all %}
+                      <li><a href="{% url 'generic_activity_detail' category.slug activity.title|slugify %}">{{ activity.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              {% else %}
+                {% for activity in category.activities.all %}
+                <li><a href="{% url 'generic_activity_detail' category.slug activity.title|slugify %}">{{ activity.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                {% endfor %}
+              {% endif %}
+            </ul>
+            {% endif %}
+          {% endfor %}
+          {% if show_listening_menu %}
+          <h4>More practice</h4>
+          <ul class="library-links">
+            {% if activity_menu_items.spelling_groups %}<li><a href="{% url 'spelling_drag_drop' %}">Alternative spelling <span aria-hidden="true">→</span></a></li>{% endif %}
+            {% if activity_menu_items.long_vowel_sounds %}<li><a href="{% url 'long_vowel_sound' %}">Long vowel sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+            {% if activity_menu_items.unscramble_activities %}<li><a href="{% url 'unscramble_activity' %}">Unscramble words <span aria-hidden="true">→</span></a></li>{% endif %}
+            <li><a href="{% url 'vowel_word' %}">Vowel words <span aria-hidden="true">→</span></a></li>
+          </ul>
+          {% if expression_groups %}
+          <h4>Expression & object</h4>
+          <ul class="library-links">
+            {% for group in expression_groups %}
+            <li><a href="{% url 'expression_group_detail' slug=group.slug %}">{{ group.name }} <span aria-hidden="true">→</span></a></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% endif %}
+        </article>
+
+        <article class="library-card" id="library-grammar" role="tabpanel" aria-labelledby="trail-tab-grammar" data-library-category="grammar" hidden>
+          <span class="library-kicker">GRAMMAR</span>
+          <h3>Grammar adventures</h3>
+          {% for main_category in gcategories %}
+            {% if main_category.grammar_categories.all %}
+            <details class="library-group" {% if forloop.first %}open{% endif %}>
+              <summary>{{ main_category.name|learner_label }}</summary>
+              <ul class="library-links">
+              {% if user.is_authenticated %}
+                {% if user.content_group %}
+                  {% if user.content_group.grammar_categories.all %}
+                    {% for grammar_category in main_category.grammar_categories.all %}
+                      {% if grammar_category in user.content_group.grammar_categories.all %}
+                      <li><a href="{% url 'gramamr_activity_list' main_category.slug grammar_category.title|slugify %}">{{ grammar_category.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                      {% endif %}
+                    {% endfor %}
+                  {% elif user.content_group.categories.all %}
+                    {% if main_category in user.content_group.categories.all %}
+                      {% for grammar_category in main_category.grammar_categories.all %}
+                      <li><a href="{% url 'gramamr_activity_list' main_category.slug grammar_category.title|slugify %}">{{ grammar_category.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              {% else %}
+                {% for grammar_category in main_category.grammar_categories.all %}
+                <li><a href="{% url 'gramamr_activity_list' main_category.slug grammar_category.title|slugify %}">{{ grammar_category.title|learner_label }} <span aria-hidden="true">→</span></a></li>
+                {% endfor %}
+              {% endif %}
+              </ul>
+            </details>
+            {% endif %}
+          {% endfor %}
+        </article>
+
+        <article class="library-card" id="library-phonics" role="tabpanel" aria-labelledby="trail-tab-phonics" data-library-category="phonics">
+          <span class="library-kicker">PHONICS</span>
+          <h3>Sounds and letters</h3>
+          {% for level in phonics_levels %}
+          <details class="library-group" {% if forloop.first %}open{% endif %}>
+            <summary>{{ level|title }}</summary>
+            <ul class="library-links">
+            {% if level == 'beginner' %}
+              {% if phonics_menu_items.beginner.short_vowel %}<li><a href="{% url 'vowel_word_list' 'short' %}">Short vowel words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.long_vowel %}<li><a href="{% url 'vowel_word_list' 'long' %}">Long vowel words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.beginning_sound %}<li><a href="{% url 'sound_activity_list' 'beginning' 'beginner' %}">Beginning sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.middle_sound %}<li><a href="{% url 'sound_activity_list' 'middle' 'beginner' %}">Middle sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.ending_sound %}<li><a href="{% url 'sound_activity_list' 'ending' 'beginner' %}">Ending sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.blends %}<li><a href="{% url 'blend_list' 'beginner' %}">Beginner blends <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.rhyming %}<li><a href="{% url 'rhyming_list' 'beginner' %}">Rhyming words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.english_alphabet %}<li><a href="{% url 'english_alphabet_list' %}">English alphabet <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.tricky_words %}<li><a href="{% url 'tricky_word_list' 'beginner' %}">Tricky words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.beginner.phases %}
+                {% for phase in phases %}
+                  {% if phase.category.slug == 'beginner' %}<li><a href="{% url 'phase_view' phase.phase|lower %}">{{ phase.phase|learner_label }} <span aria-hidden="true">→</span></a></li>{% endif %}
+                {% endfor %}
+              {% endif %}
+            {% else %}
+              {% if phonics_menu_items.intermediate.short_vowel %}<li><a href="{% url 'vowel_word_list' 'short' %}">Short vowel words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.long_vowel %}<li><a href="{% url 'vowel_word_list' 'long' %}">Long vowel words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.beginning_sound %}<li><a href="{% url 'sound_activity_list' 'beginning' 'intermediate' %}">Beginning sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.middle_sound %}<li><a href="{% url 'sound_activity_list' 'middle' 'intermediate' %}">Middle sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.ending_sound %}<li><a href="{% url 'sound_activity_list' 'ending' 'intermediate' %}">Ending sounds <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.blends %}<li><a href="{% url 'blend_list' 'intermediate' %}">Intermediate blends <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.rhyming %}<li><a href="{% url 'rhyming_list' 'intermediate' %}">Rhyming words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.tricky_words %}<li><a href="{% url 'tricky_word_list' 'intermediate' %}">Tricky words <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.alternative_spelling %}<li><a href="{% url 'alternative_spelling_list' 'intermediate' %}">Alternative spelling <span aria-hidden="true">→</span></a></li>{% endif %}
+              {% if phonics_menu_items.intermediate.identify_words %}<li><a href="{% url 'identify_words_list' 'intermediate' %}">Identify words <span aria-hidden="true">→</span></a></li>{% endif %}
+            {% endif %}
+            </ul>
+          </details>
+          {% endfor %}
+        </article>
+
+        <article class="library-card library-resources">
+          <span class="library-kicker">YOUR WORDROOTS</span>
+          <h3>More ways to explore</h3>
+          <ul class="library-links">
+            <li><a href="#video-courses">Video courses <span aria-hidden="true">→</span></a></li>
+            <li><a href="#blogs">Stories and updates <span aria-hidden="true">→</span></a></li>
+            <li><a href="{% url 'about' %}">About WordRoots <span aria-hidden="true">→</span></a></li>
+            {% if user.is_authenticated %}
+            <li>
+              <form method="post" action="{% url 'logout' %}" class="library-logout-form">
+                {% csrf_token %}
+                <button type="submit">Log out <span aria-hidden="true">→</span></button>
+              </form>
+            </li>
+            {% else %}
+            <li><a href="{% url 'login' %}">Learner login <span aria-hidden="true">→</span></a></li>
+            {% endif %}
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="wordroots-home-media section-wrap" id="video-courses" data-tour-target="home-video-courses" aria-labelledby="video-courses-title">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Watch and learn</span>
+          <h2 id="video-courses-title">Video <span>courses.</span></h2>
+          <p class="section-sub">Friendly lessons with Rooty to watch, listen, and learn at your own pace.</p>
+        </div>
+        <div class="media-heading-note" aria-hidden="true">
+          <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+          <span>Press play and learn!</span>
+        </div>
+      </div>
+
+      {% if home_videos %}
+      <div class="wr-media-grid">
+        {% for video in home_videos %}
+        <div class="reveal">
+          <article class="wordroots-video-card">
+            <div class="wordroots-video-media">
+              {% if video.video_file %}
+                <video controls preload="metadata" {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"{% endif %}>
+                  <source src="{{ video.video_file.url }}">
+                  Your browser does not support the video tag.
+                </video>
+              {% elif video.get_embed_url %}
+                <div class="wordroots-video-embed">
+                  <iframe src="{{ video.get_embed_url }}" title="{{ video.title }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+              {% elif video.thumbnail %}
+                <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
+              {% else %}
+                <div class="wordroots-video-placeholder">
+                  <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+                  <span>Video coming soon</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="wordroots-video-card-body">
+              <div class="wordroots-video-meta">
+                <span class="wordroots-video-pill"><i class="fas fa-play-circle" aria-hidden="true"></i> Video lesson</span>
+                <span class="wordroots-video-date">{{ video.created_at|date:"M d, Y" }}</span>
+              </div>
+              <h3>{{ video.title }}</h3>
+              {% if video.description %}
+                <p>{{ video.description }}</p>
+              {% else %}
+                <p>Join Rooty for a fun learning video.</p>
+              {% endif %}
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="wordroots-home-empty reveal">
+        <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+        <div>
+          <h3>New video lessons are on the way!</h3>
+          <p>Rooty is getting the next video ready. In the meantime, explore a learning trail.</p>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="wordroots-home-media section-wrap" id="blogs" data-tour-target="home-blogs" aria-labelledby="blogs-title">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Stories and updates</span>
+          <h2 id="blogs-title">From the WordRoots <span>blog.</span></h2>
+          <p class="section-sub">Tips, stories, and little updates from our learning world.</p>
+        </div>
+      </div>
+
+      {% if home_blogs %}
+      <div class="wr-media-grid">
+        {% for blog in home_blogs %}
+        <div class="reveal">
+          <article class="wordroots-blog-card">
+            <div class="wordroots-blog-media">
+              <img src="{{ blog.image.url }}" alt="{{ blog.title }}">
+            </div>
+            <div class="wordroots-blog-card-body">
+              <div class="wordroots-blog-meta">
+                <span><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ blog.created_at|date:"M d, Y" }}</span>
+                <span><i class="far fa-user" aria-hidden="true"></i> By admin</span>
+              </div>
+              <h3><a href="{% url 'blog_detail' blog.pk %}">{{ blog.title }}</a></h3>
+              <a class="blog-read-more" href="{% url 'blog_detail' blog.pk %}">Read story <i class="fas fa-long-arrow-right" aria-hidden="true"></i></a>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="wordroots-home-empty reveal">
+        <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+        <div>
+          <h3>Our story shelf is getting ready!</h3>
+          <p>Rooty is getting the next story ready. Check back soon for new updates.</p>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="story-section" id="about" data-tour-target="home-about">
+      <div class="story-wrap section-wrap">
+        <div class="story-art reveal">
+          <div class="story-photo"><img src="{% static 'img/about/01.jpg' %}" alt="A teacher supporting a young learner as she writes"></div>
+          <span class="story-sticker sticker-sun" aria-hidden="true">Curious<br>minds<br>welcome!</span>
+          <span class="story-sticker sticker-heart" aria-hidden="true">♥</span>
+          <span class="story-doodle" aria-hidden="true">✳</span>
+        </div>
+        <div class="story-copy reveal">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> A little about us</span>
+          <h2>Growing confident readers, <span>one happy word</span> at a time.</h2>
+          <p>WordRoots is a learning platform built to make language feel less like a lesson and more like an adventure. We bring phonics, grammar, reading and listening together through friendly, hands-on activities.</p>
+          <p>Because when children feel curious and supported, they find the confidence to try, discover and grow.</p>
+          <a class="button button-outline" href="#visit">Meet WordRoots <span aria-hidden="true">→</span></a>
+          <a class="text-link story-full-link" href="{% url 'about' %}">Read our full story <span aria-hidden="true">↗</span></a>
+          <div class="story-values">
+            <div><strong>01</strong><span>Learn by<br>doing</span></div>
+            <div><strong>02</strong><span>Celebrate<br>every try</span></div>
+            <div><strong>03</strong><span>Grow at<br>your own pace</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {% if testimonials %}
+    <section class="parent-notes section-wrap" aria-labelledby="parent-notes-title" data-tour-target="home-parent-notes">
+      <div class="section-heading centered reveal">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> From our learning community</span>
+        <h2 id="parent-notes-title">A few happy <span>words.</span></h2>
+      </div>
+      <div class="parent-notes-grid">
+        {% for testimonial in testimonials %}
+        <figure class="parent-note reveal">
+          <span class="parent-note-stars" aria-label="5 stars">★★★★★</span>
+          <blockquote>{{ testimonial.content }}</blockquote>
+          <figcaption>{{ testimonial.name }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="founder-section" id="founder" data-tour-target="home-founder">
+      <div class="founder-wrap section-wrap">
+        <div class="founder-visual reveal">
+          <div class="founder-photo">
+            <img src="{% static 'img/demo/founder-portrait.png' %}" alt="WordRoots founder smiling for a portrait">
+          </div>
+          <div class="founder-year"><span>Our journey</span><strong>2009</strong><small>and still growing</small></div>
+          <div class="founder-note"><span aria-hidden="true">✦</span> A strong start for every learner</div>
+        </div>
+        <div class="founder-copy reveal">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> The founder’s journey</span>
+          <h2>Rooted in learning. <span>Growing with purpose.</span></h2>
+          <p>WordRoots is a digital learning platform developed by Manaswin Digital to support schools and teachers with engaging phonics and grammar practice. Its guided, activity-based learning helps children strengthen their reading, listening and speaking skills.</p>
+          <p>The journey began in 2009. Since then, the academy has supported young learners with tools and knowledge to strengthen their language skills. That classroom experience informs WordRoots’ structured activities and playful learning approach.</p>
+          <div class="founder-signoff">
+            <span class="founder-signoff-icon" aria-hidden="true">✿</span>
+            <span><strong>WordRoots</strong><small>Founder</small></span>
+            <a href="tel:+919974676747">Say hello <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how-section section-wrap" data-tour-target="home-how">
+      <div class="section-heading centered reveal">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> Small steps, bright beginnings</span>
+        <h2>A lovely little way to <span>learn.</span></h2>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card reveal"><span class="step-number">01</span><span class="step-icon" aria-hidden="true">🧭</span><h3>Choose a trail</h3><p>Pick a topic that sparks your learner’s curiosity.</p></article>
+        <article class="step-card reveal"><span class="step-number">02</span><span class="step-icon" aria-hidden="true">🎲</span><h3>Play & practise</h3><p>Explore bite-sized activities at a comfortable pace.</p></article>
+        <article class="step-card reveal"><span class="step-number">03</span><span class="step-icon" aria-hidden="true">🌟</span><h3>Celebrate growth</h3><p>Enjoy each new sound, word and little win together.</p></article>
+      </div>
+    </section>
+
+    <section class="visit-section" id="visit" data-tour-target="home-visit">
+      <div class="visit-wrap section-wrap">
+        <div class="visit-copy reveal">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> Come say hello</span>
+          <h2>Good things grow <span>together.</span></h2>
+          <p>Have a question or want to learn more? We’d love to hear from your family.</p>
+          <a class="contact-line" href="tel:+919974676747"><span class="contact-icon" aria-hidden="true">☎</span><span><small>Give us a ring</small><strong>+91 99746 76747</strong></span><span class="contact-arrow" aria-hidden="true">↗</span></a>
+          <div class="address-line"><span class="contact-icon" aria-hidden="true">⌖</span><span><small>Find our happy place</small><strong>301, Ajit Plaza, Vapi, Gujarat 396191</strong></span></div>
+          <form class="site-contact-form" id="site-contact-form" action="{% url 'contact_us' %}" method="post">
+            {% csrf_token %}
+            <h3>Send us a message</h3>
+            <label for="contact-name">Your name</label>
+            <input id="contact-name" name="name" autocomplete="name" required>
+            <label for="contact-phone">Phone number</label>
+            <input id="contact-phone" name="phone" type="tel" autocomplete="tel" required>
+            <label for="contact-email">Email <span>(optional)</span></label>
+            <input id="contact-email" name="email" type="email" autocomplete="email">
+            <label for="contact-grade">Child’s grade or age <span>(optional)</span></label>
+            <select id="contact-grade" name="grade">
+              <option value="">Choose a grade or age</option>
+              <option>Nursery (3-4 yrs)</option>
+              <option>KG (4-5 yrs)</option>
+              <option>Grade 1 (6 yrs)</option>
+              <option>Grade 2 (7 yrs)</option>
+              <option>Grade 3 (8 yrs)</option>
+              <option>Grade 4 (9 yrs)</option>
+              <option>Grade 5 (10 yrs)</option>
+              <option>Grade 6+ (11+ yrs)</option>
+            </select>
+            <label for="contact-message">How can we help? <span>(optional)</span></label>
+            <textarea id="contact-message" name="message" rows="4"></textarea>
+            <button type="submit" class="button button-primary">Send message <span aria-hidden="true">→</span></button>
+            <p class="contact-form-status" id="contact-form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="map-card reveal">
+          <div class="map-topline"><span class="map-live-dot"></span> A little spot in Vapi</div>
+          <div class="illustrated-map" role="img" aria-label="Illustrated map showing WordRoots at Ajit Plaza in Vapi, Gujarat">
+            <div class="map-park park-one"><span>little green park</span></div>
+            <div class="map-park park-two"></div>
+            <div class="map-water"></div>
+            <div class="map-road road-one"></div>
+            <div class="map-road road-two"></div>
+            <div class="map-road road-three"></div>
+            <span class="map-place place-one">Vapi Town</span>
+            <span class="map-place place-two">Bank of Baroda</span>
+            <span class="map-place place-three">Ajit Plaza</span>
+            <button class="map-pin" type="button" aria-label="Show WordRoots location"><span class="pin-pulse"></span><span class="pin-dot">W</span></button>
+            <div class="map-popover" aria-live="polite"><strong>WordRoots</strong><span>Ajit Plaza · Vapi</span></div>
+            <span class="map-compass" aria-hidden="true">N<br>↑</span>
+          </div>
+          <div class="map-bottomline"><span>Made for little learners, right here in Gujarat</span><a href="https://www.google.com/maps/search/?api=1&query=301%2C+Ajit+Plaza%2C+Vapi%2C+Gujarat+396191" target="_blank" rel="noreferrer">Get directions <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" data-tour-target="home-footer">
+    <div class="footer-main section-wrap">
+      <a class="brand footer-brand" href="#home" aria-label="WordRoots home">
+        <span class="brand-logo-frame">
+          <img class="brand-logo" src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+        </span>
+      </a>
+      <p>Little steps today.<br><strong>Big bright words tomorrow.</strong></p>
+      <div class="footer-socials" aria-label="WordRoots social media">
+        <a href="https://www.facebook.com/profile.php?id=61583717522274" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://www.instagram.com/word_roots_/" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="https://www.youtube.com/channel/UCBY3n4qkRSDMho6KGAD-LGg" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+        <a href="https://www.linkedin.com/in/word-root-3951433b6/" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+      </div>
+      <a class="back-top" href="#home">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+    <div class="footer-bottom">
+      <span>© All Rights Reserved | Designed by Manaswin Digital</span>
+      <span class="footer-made">Made with <b aria-label="love">♥</b> for little learners</span>
+    </div>
+  </footer>
+  {% include 'website_tour_controls.html' %}
+</body>
+</html>

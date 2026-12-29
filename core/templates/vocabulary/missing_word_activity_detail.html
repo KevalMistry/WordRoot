@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Missing Alphabet
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+
+<section class="break-div"></section>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <div class="program-details-wrapper">
+            <div class="row g-5">
+                {% for missing_word in missing_words %}
+                    <div class="col-md-6 mb-4">
+    <div class="card p-3 shadow-sm d-flex flex-column align-items-center justify-content-between">
+        {% if missing_word.image %}
+            <img class="missing-word-image mb-3" src="{{ missing_word.image.url }}" alt="{{ missing_word.word }}" >
+        {% endif %}
+        <div class="word-container" data-word="{{ missing_word.word|upper }}">
+            {% for letter in missing_word.word %}
+                <span class="letter-element" data-letter="{{ letter|upper }}" data-index="{{ forloop.counter0 }}">
+                    {{ letter|upper }}
+                </span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    function getRandomIndices(arrayLength, count) {
+        const indices = [];
+        while (indices.length < count && indices.length < arrayLength) {
+            const randomIndex = Math.floor(Math.random() * arrayLength);
+            if (!indices.includes(randomIndex)) {
+                indices.push(randomIndex);
+            }
+        }
+        return indices;
+    }
+
+    function initializeGame() {
+        document.querySelectorAll('.word-container').forEach(container => {
+            const word = container.dataset.word;
+            const letterElements = container.querySelectorAll('.letter-element');
+            
+            // Get 2 random indices to hide (or fewer if word is shorter)
+            const hiddenIndices = getRandomIndices(word.length, Math.min(2, word.length));
+            
+            letterElements.forEach((element, index) => {
+                if (hiddenIndices.includes(index)) {
+                    // Replace with input field
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'letter-input';
+                    input.maxLength = 1;
+                    input.dataset.letter = element.dataset.letter.toLowerCase();
+                    input.dataset.originalLetter = element.dataset.letter;
+                    
+                    // Add event listener for validation
+                    input.addEventListener('input', handleLetterInput);
+                    
+                    element.parentNode.replaceChild(input, element);
+                } else {
+                    // Keep as visible letter but style it
+                    element.className = 'consonant';
+                }
+            });
+        });
+    }
+
+    function handleLetterInput(e) {
+        const expectedLetter = e.target.dataset.letter;
+        const inputValue = e.target.value.toLowerCase();
+        
+        // Remove previous classes
+        e.target.classList.remove('correct', 'incorrect');
+        
+        if (inputValue === expectedLetter) {
+            e.target.classList.add('correct');
+        } else if (inputValue !== '') {
+            e.target.classList.add('incorrect');
+        }
+    }
+
+    // Initialize the game when the page loads
+    document.addEventListener('DOMContentLoaded', initializeGame);
+</script>
+<style>
+   
+    /* Card Styles */
+    .card {
+        border-radius: 1.5rem; /* More rounded for a playful look */
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); /* Softer, more pronounced shadow */
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden; /* Ensures rounded corners on content */
+        border: none; /* No harsh borders */
+        background-color: #ffffff; /* Clean white background for cards */
+        min-height: 320px; /* Ensure a consistent minimum height for all cards */
+    }
+
+    .card:hover {
+        transform: translateY(-8px); /* Lift more on hover */
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15); /* Stronger shadow on hover */
+    }
+
+    /* Image Styling */
+    .missing-word-image {
+        max-width: 180px; /* Make images a bit larger */
+        height: auto;
+        object-fit: contain; /* Ensures entire image is visible without cropping */
+        border-radius: 1rem; /* Rounded corners for images */
+        border: 5px solid #ffcc66; /* Fun, yellow-orange border */
+        padding: 5px; /* Padding inside the border */
+        display: block; /* Remove extra space below image */
+    }
+
+    /* Word Container (flexbox for letters) */
+    .word-container {
+        display: flex;
+        gap: 8px; /* Slightly more space between letters */
+        margin-top: auto; /* Pushes the word to the bottom of the card */
+        justify-content: center; /* Center the letters horizontally */
+        flex-wrap: wrap; /* Allow wrapping for long words */
+        padding-top: 10px; /* Space above the word container */
+    }
+
+    /* Visible Letter Elements (consonants) */
+    .consonant {
+        font-size: 2.2rem; /* Much larger font size for letters */
+        padding: 10px 15px; /* More padding */
+        background-color: #a7e0ff; /* Bright blue background for visible letters */
+        border-radius: 12px; /* More rounded corners */
+        min-width: 55px; /* Wider individual letter boxes */
+        height: 65px; /* Consistent height */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800; /* Extra bold */
+        color: #004d7f; /* Dark blue text */
+        border: 3px solid #66b3ff; /* Matching border */
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1); /* Slight shadow for depth */
+        text-transform: uppercase; /* Ensure all letters are uppercase */
+    }
+
+    /* Input Fields for Missing Letters */
+    .letter-input {
+        width: 55px; /* Match width of consonant */
+        height: 65px; /* Match height of consonant */
+        text-align: center;
+        font-size: 2.2rem; /* Large font size */
+        border: 3px solid #ffcc66; /* Yellow-orange border, encouraging */
+        border-radius: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        background-color: #fff8e1; /* Very light yellow background */
+        color: #e65100; /* Dark orange text */
+        transition: all 0.2s ease;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1); /* Slight shadow */
+    }
+
+    .letter-input:focus {
+        outline: none;
+        border-color: #ff9800; /* Brighter orange on focus */
+        box-shadow: 0 0 0 0.3rem rgba(255, 152, 0, 0.4); /* Stronger glow on focus */
+    }
+
+    /* Correct Input Feedback */
+    .letter-input.correct {
+        border-color: #4CAF50; /* Vibrant green */
+        background-color: #e8f5e9; /* Light green */
+        color: #2e7d32; /* Dark green text */
+        box-shadow: 0 0 10px rgba(76, 175, 80, 0.5); /* Green glow */
+    }
+
+    /* Incorrect Input Feedback */
+    .letter-input.incorrect {
+        border-color: #F44336; /* Vibrant red */
+        background-color: #ffebee; /* Light red */
+        color: #c62828; /* Dark red text */
+        box-shadow: 0 0 10px rgba(244, 67, 54, 0.5); /* Red glow */
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .card {
+            min-height: 280px; /* Slightly smaller min-height on smaller screens */
+        }
+        .missing-word-image {
+            max-width: 150px;
+        }
+        .consonant,
+        .letter-input {
+            font-size: 1.8rem;
+            padding: 8px 12px;
+            min-width: 45px;
+            height: 55px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .card {
+            min-height: 250px; /* Even smaller min-height on extra small screens */
+        }
+        .missing-word-image {
+            max-width: 120px;
+        }
+        .consonant,
+        .letter-input {
+            font-size: 1.5rem;
+            padding: 6px 10px;
+            min-width: 40px;
+            height: 50px;
+            border-radius: 8px;
+        }
+    }
+</style>
+{% endblock %}

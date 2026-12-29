@@ -1,0 +1,17 @@
+{% extends "branch/base.html" %}
+{% block title %}Branch not assigned | Branch Dashboard{% endblock %}
+{% block page_title %}Branch not assigned{% endblock %}
+{% block page_subtitle %}This branch admin account is not linked to a branch yet.{% endblock %}
+{% block content %}
+<section class="wr-card wr-panel" style="max-width:760px;">
+  <div class="wr-panel-head">
+    <div>
+      <h2>Contact super admin</h2>
+      <p>Your account has branch-admin access, but no branch is assigned. A super admin needs to assign your account to a branch in Django admin before you can manage learners.</p>
+    </div>
+  </div>
+  <div class="wr-empty" style="text-align:left;padding:0;">
+    Signed in as <strong>{{ request.user.username }}</strong>.
+  </div>
+</section>
+{% endblock %}

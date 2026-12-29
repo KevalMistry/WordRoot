@@ -1,0 +1,394 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Identify Words Activity - {{ level|title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Global Section Styling (from previous reviews) */
+    .program-details-section {
+        padding: 80px 0; /* More vertical padding for content */
+        background-color: #fcfcfc; /* Light background for the section */
+    }
+
+    /* Main Title Styling */
+    .activity-main-title {
+        font-size: 3.5rem; /* Larger, more prominent title */
+        font-weight: 800; /* Extra bold */
+        color: #4a148c; /* Deep purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+    .activity-subtitle {
+        font-size: 1.8rem;
+        color: #9c27b0; /* Medium Purple */
+        font-weight: 600;
+        margin-bottom: 50px;
+    }
+
+    /* Individual Word Card Styling */
+    .identify-word-card {
+        border: none; /* Remove default Bootstrap border */
+        border-radius: 20px; /* More rounded corners */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); /* Softer, larger shadow */
+        transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooth hover effects */
+        background: #ffffff; /* White background */
+        padding: 25px; /* Inner padding */
+        min-height: 450px; /* Ensure consistent card height */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .identify-word-card:hover {
+        transform: translateY(-5px); /* Lift card on hover */
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12); /* Enlarge shadow on hover */
+    }
+
+    .card-image-container {
+        width: 100%; /* Take full width of its column */
+        height: 250px; /* Fixed height for images */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 20px;
+        background-color: #f0f4f8; /* Light background for image area */
+        border-radius: 15px; /* Rounded corners for image container */
+        overflow: hidden; /* Hide overflow if image is too big */
+    }
+
+    .card-image-container img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain; /* Ensure image fits without cropping */
+        display: block; /* Remove extra space below image */
+    }
+
+    .no-image-placeholder {
+        color: #6c757d;
+        font-style: italic;
+        text-align: center;
+        padding: 50px 20px;
+        font-size: 1.1rem;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .word-audio-section {
+        margin-bottom: 25px;
+        width: 100%; /* Ensure full width for centering */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px; /* Space between word and button */
+    }
+
+    .word-name {
+        font-size: 2.2rem; /* Larger word name */
+        font-weight: 700; /* Bolder */
+        color: #673ab7; /* Deep purple */
+        margin-bottom: 0; /* Remove default margin */
+    }
+
+    .play-audio-btn {
+        background-color: #ede7f6; /* Light purple background */
+        border-color: #673ab7; /* Purple border */
+        color: #673ab7; /* Purple icon */
+        border-radius: 50%; /* Circular button */
+        width: 45px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0; /* Prevent shrinking */
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .play-audio-btn:hover {
+        background-color: #673ab7; /* Darker purple on hover */
+        color: #ffffff; /* White icon on hover */
+        transform: translateY(-2px);
+    }
+    .play-audio-btn:active {
+        transform: translateY(0);
+    }
+    .play-audio-btn svg {
+        font-size: 1.2rem; /* Icon size */
+    }
+
+
+    /* Option Styling */
+    .option-group {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px; /* Space between options */
+    }
+
+    .form-check {
+        padding-left: 0; /* Remove default padding for custom layout */
+        margin-bottom: 0;
+        width: 100%;
+    }
+
+    .form-check-label {
+        display: flex;
+        align-items: center;
+        justify-content: center; /* Center the text horizontally */
+        width: 100%;
+        min-height: 55px; /* Min height for option buttons */
+        border: 2px solid #ced4da; /* Light gray border */
+        border-radius: 10px; /* Rounded corners */
+        background-color: #f8f9fa; /* Light background */
+        color: #495057; /* Dark text */
+        font-weight: 600;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        text-align: center; /* Ensure text is centered within its own space */
+        padding: 10px 15px; /* Padding inside the option */
+    }
+
+    .form-check-label:hover {
+        background-color: #e9ecef; /* Slightly darker on hover */
+        border-color: #9c27b0; /* Purple border on hover */
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Hide default radio button visually */
+    .option-radio {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none; /* Prevent interaction with hidden radio */
+    }
+
+    /* Style when radio is checked */
+    .option-radio:checked + .form-check-label {
+        background-color: #d1c4e9; /* Light purple when checked */
+        border-color: #673ab7; /* Darker purple border when checked */
+        color: #4a148c; /* Dark purple text */
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Feedback styles (applied by JS) */
+    .form-check-label.correct {
+        background-color: #e8f5e9 !important; /* Light green */
+        border-color: #43a047 !important; /* Green */
+        color: #2e7d32 !important; /* Darker green text */
+        box-shadow: 0 0 15px rgba(67, 160, 71, 0.3) !important;
+    }
+    .form-check-label.incorrect {
+        background-color: #ffebee !important; /* Light red */
+        border-color: #e53935 !important; /* Red */
+        color: #c62828 !important; /* Darker red text */
+        animation: shake 0.5s;
+        box-shadow: 0 0 15px rgba(229, 57, 53, 0.3) !important;
+    }
+
+    /* Disabled state */
+    .option-radio:disabled + .form-check-label {
+        cursor: not-allowed;
+        opacity: 0.8;
+        box-shadow: none;
+    }
+
+    /* Completion Message */
+    .completion-message {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+        border: 2px solid #a5d6a7;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-top: 60px;
+        text-align: center;
+        opacity: 0;
+        transform: scale(0.9);
+        animation: fadeInScale 0.6s forwards;
+    }
+
+    /* No items found message */
+    .no-items-message {
+        font-size: 1.4rem;
+        color: #6c757d;
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #e9ecef;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes fadeInScale {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .activity-main-title { font-size: 2.8rem; }
+        .activity-subtitle { font-size: 1.5rem; margin-bottom: 40px; }
+        .identify-word-card { min-height: 400px; padding: 20px; }
+        .card-image-container { height: 200px; }
+        .word-name { font-size: 1.8rem; }
+        .play-audio-btn { width: 40px; height: 40px; }
+        .play-audio-btn svg { font-size: 1.1rem; }
+        .form-check-label { min-height: 50px; font-size: 1rem; }
+    }
+
+    @media (max-width: 767.98px) {
+        .activity-main-title { font-size: 2.2rem; margin-bottom: 15px; }
+        .activity-subtitle { font-size: 1.2rem; margin-bottom: 30px; }
+        .identify-word-card { min-height: 350px; padding: 15px; }
+        .card-image-container { height: 180px; }
+        .word-name { font-size: 1.6rem; }
+        .play-audio-btn { width: 35px; height: 35px; }
+        .play-audio-btn svg { font-size: 1rem; }
+        .form-check-label { min-height: 45px; font-size: 0.95rem; }
+        .col-12 { margin-bottom: 30px; } /* More space between cards on small screens */
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-4">
+        <h1 class="activity-main-title text-center">Identify Words Activity</h1>
+        <p class="activity-subtitle text-center">Listen to the word and choose the correct spelling:</p>
+
+        {% if identify_words %}
+            <div class="row g-4 justify-content-center" id="activity-cards-container">
+                {% for word in identify_words %}
+                    <div class="col-12 col-md-6 col-lg-4 d-flex"> {# Full width on xs, 2 per row on md, 3 per row on lg #}
+                        <div class="card identify-word-card" data-word-id="{{ word.id }}">
+                            <div class="card-image-container">
+                                {% if word.image %}
+                                    <img src="{{ word.image.url }}" alt="{{ word.name }}" class="img-fluid">
+                                {% else %}
+                                    <div class="no-image-placeholder">No image available</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="word-audio-section">
+                                <h2 class="word-name">{{ word.name|title }}</h2>
+                                {% if word.audio %}
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm play-audio-btn"
+                                        aria-label="Play audio for {{ word.name }}"
+                                        data-audio-url="{{ word.audio.url }}"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-volume-up" viewBox="0 0 16 16">
+                                            <path d="M11.536 14.01a.5.5 0 0 0 .708-.708l-1.64-1.64a3 3 0 0 0-4.243 0l-3.182 3.182a.5.5 0 0 0 .708.708l3.182-3.182a2 2 0 0 1 2.829 0l1.536 1.536z"/>
+                                            <path d="M10.536 11.01a5 5 0 0 1 0-7.072l.708.708a4 4 0 0 0 0 5.656l-.708.708z"/>
+                                            <path d="M5 7.5v1h2.5l3 3V4.5l-3 3H5z"/>
+                                        </svg>
+                                    </button>
+                                {% endif %}
+                            </div>
+
+                            <div class="option-group" role="radiogroup" aria-labelledby="word-{{ word.id }}-name">
+                                {% for option in indentidy_options %}
+                                    {% if option.identify_word == word %}
+                                        <div class="form-check">
+                                            <input
+                                                class="form-check-input option-radio"
+                                                type="radio"
+                                                name="options-{{ word.id }}"
+                                                id="option-{{ option.id }}"
+                                                value="{{ option.option }}"
+                                                data-is-correct="{% if option.is_correct %}true{% else %}false{% endif %}"
+                                                data-option-id="{{ option.id }}"
+                                                data-word-id="{{ word.id }}" {# Add word-id to option for easier JS access #}
+                                                aria-describedby="feedback-{{ word.id }}"
+                                            >
+                                            <label class="form-check-label" for="option-{{ option.id }}">
+                                                {{ option.option|title }}
+                                            </label>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div id="feedback-{{ word.id }}" class="mt-2" aria-live="polite" style="min-height: 20px;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="all-correct-message" class="completion-message mt-5 d-none">
+                🎉 Fantastic! You've identified all the words correctly! 🎉
+            </div>
+
+        {% else %}
+            <div class="no-items-message">
+                <p>No identify words activities found for the <strong>{{ level|title }}</strong> level yet.</p>
+                <p>Please check back later or contact support.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        const totalWords = $('.identify-word-card').length;
+        let correctWordsAnswered = 0;
+
+        // Function to play audio
+        $('.play-audio-btn').on('click', function() {
+            const audioUrl = $(this).data('audio-url');
+            if (audioUrl) {
+                new Audio(audioUrl).play();
+            }
+        });
+
+        // Handle radio button changes
+        $('.option-radio').on('change', function() {
+            const $this = $(this);
+            const wordCard = $this.closest('.identify-word-card');
+            const wordId = wordCard.data('word-id');
+            const radiosForWord = $(`input[name="options-${wordId}"]`);
+            const selectedLabel = $this.next('.form-check-label');
+            const isCorrect = $this.data('is-correct') === true;
+            const feedbackDiv = $(`#feedback-${wordId}`);
+
+            // Disable all radios for this word section after a choice is made
+            radiosForWord.prop('disabled', true);
+
+            // Remove any existing feedback classes from all labels for this word
+            wordCard.find('.form-check-label').removeClass('correct incorrect');
+            feedbackDiv.empty(); // Clear previous text feedback
+
+            if (isCorrect) {
+                selectedLabel.addClass('correct');
+                feedbackDiv.html('<span class="text-success fw-bold">Correct!</span>');
+                correctWordsAnswered++;
+            } else {
+                selectedLabel.addClass('incorrect');
+                feedbackDiv.html('<span class="text-danger fw-bold">Incorrect.</span>');
+
+                // Find and highlight the correct answer
+                wordCard.find('.option-radio[data-is-correct="true"]').next('.form-check-label').addClass('correct');
+            }
+
+            // Check if all words are answered correctly
+            if (correctWordsAnswered === totalWords) {
+                $('#all-correct-message').removeClass('d-none').addClass('d-block');
+            }
+        });
+    });
+</script>
+{% endblock %}

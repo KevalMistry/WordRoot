@@ -1,0 +1,27 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+.myenv/
+myenv/
+nict/
+
+# Local configuration and editor files
+.env
+*.env
+.vscode/
+.DS_Store
+
+# Local data and collected assets
+db.sqlite3
+db_backup.sqlite3
+db.sqlite3.backup
+media/
+staticfiles/
+
+# Optional frontend dependencies
+node_modules/

@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block title %}
+{{ title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+   
+
+    /* Crossword Grid Container */
+    .crossword-grid-container {
+        display: grid;
+        flex-direction: column;
+        align-items: center; /* Center the entire grid */
+        margin-bottom: 3rem; /* Space below the grid */
+        background-color: #ffffff; /* White background for the grid area */
+        border-radius: 1.5rem;
+        padding: 20px;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08); /* Soft shadow for the grid block */
+        border: 2px solid #a8dadc; /* A nice border around the whole crossword */
+        overflow-x: scroll; /* Enable horizontal scrolling for very wide crosswords */
+    }
+
+    /* Each Row in the Grid */
+    .grid-row {
+        display: flex;
+        gap: 2px; /* Small gap between squares */
+        flex-wrap: nowrap; /* Prevent squares from wrapping in a row */
+    }
+
+    /* Individual Square Styles */
+    .square {
+        width: 45px; /* Larger squares for easier tapping/typing */
+        height: 45px;
+        display: flex; /* Use flexbox to center content */
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        margin: 2px; /* Small margin for visual separation */
+    }
+
+    /* Style for empty (non-crossword) squares */
+    .empty-square {
+        background-color: #e0e0e0; /* Grey background for empty cells */
+        border-radius: 8px; /* Slightly rounded corners */
+        box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1); /* Inner shadow for depth */
+        /* Ensure inputs don't show up in empty squares */
+        pointer-events: none; /* Make it non-interactive */
+    }
+
+    /* Input Field Styling */
+    .square input.char {
+        width: 100%; /* Take full width of the square */
+        height: 100%; /* Take full height of the square */
+        border: 3px solid #66bb6a; /* Green border for active cells */
+        border-radius: 8px; /* Rounded corners */
+        text-align: center;
+        font-size: 1.8em; /* Large, readable font */
+        font-weight: bold;
+        color: #333;
+        background-color: #e8f5e9; /* Very light green background */
+        text-transform: uppercase; /* Ensure typed letters are uppercase */
+        transition: all 0.2s ease-in-out;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1); /* Subtle shadow */
+    }
+
+    /* Readonly (pre-filled) Input Styling */
+    .square input.char[readonly] {
+        background-color: #c8e6c9; /* Slightly darker green for pre-filled */
+        border-color: #388e3c; /* Stronger green border */
+        color: #1a6d2f; /* Darker green text */
+        cursor: default; /* Not clickable */
+        box-shadow: inset 1px 1px 3px rgba(0,0,0,0.2); /* Inner shadow */
+    }
+
+    /* Focus State for Input */
+    .square input.char:not([readonly]):focus {
+        outline: none;
+        border-color: #2196f3; /* Bright blue on focus */
+        box-shadow: 0 0 0 4px rgba(33, 150, 243, 0.3), 0 0 10px rgba(33, 150, 243, 0.4); /* Blue glow */
+    }
+
+    /* Correct Input Feedback */
+    .square input.char.correct {
+        background-color: #d4edda; /* Light green */
+        border-color: #28a745; /* Green */
+        color: #155724; /* Dark green text */
+        box-shadow: 0 0 10px rgba(40, 167, 69, 0.3); /* Green glow */
+    }
+
+    /* Incorrect Input Feedback */
+    .square input.char.incorrect {
+        background-color: #f8d7da; /* Light red */
+        border-color: #dc3545; /* Red */
+        color: #721c24; /* Dark red text */
+        box-shadow: 0 0 10px rgba(220, 53, 69, 0.3); /* Red glow */
+    }
+
+    /* Clue Number Styling */
+    .square .num {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        font-size: 0.8em; /* Smaller number */
+        font-weight: bold;
+        color: #555; /* Darker color for numbers */
+        background-color: rgba(255, 255, 255, 0.7); /* Semi-transparent background for readability */
+        padding: 0 4px;
+        border-radius: 4px;
+        z-index: 1; /* Ensure number is above input */
+    }
+
+    /* Clues Section Styling */
+    .across, .down {
+        background-color: #ffffff; /* White background for clue sections */
+        border-radius: 1rem;
+        padding: 20px 30px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05); /* Subtle shadow */
+        border: 1px solid #cceeff; /* Light blue border */
+    }
+
+    .across h3, .down h3 {
+        color: #007bff; /* Bright blue headings */
+        margin-bottom: 15px;
+        font-size: 1.8rem;
+    }
+
+    .clue-list {
+        list-style: none; /* Remove default bullet points */
+        padding: 0;
+        margin: 0;
+    }
+
+    .clue-list li {
+        margin-bottom: 8px; /* Space between clues */
+        font-size: 1.1em; /* Readable font size for clues */
+        line-height: 1.4;
+        color: #444;
+    }
+
+    .clue-list li strong {
+        color: #0056b3; /* Darker blue for clue numbers */
+        font-size: 1.1em; /* Slightly larger clue numbers */
+        margin-right: 5px;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .square {
+            width: 40px;
+            height: 40px;
+        }
+        .square input.char {
+            font-size: 1.6em;
+        }
+        .across, .down {
+            padding: 15px 20px;
+        }
+        .across h3, .down h3 {
+            font-size: 1.6rem;
+        }
+        .clue-list li {
+            font-size: 1em;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .square {
+            width: 25px;
+            height: 25px;
+            margin: 1px; /* Even smaller margin for tighter fit */
+        }
+        .square input.char {
+            font-size: 1em;
+            border-width: 2px;
+        }
+        .square .num {
+            font-size: 0.7em;
+            top: 1px;
+            left: 1px;
+        }
+        .crossword-grid-container {
+            padding: 10px;
+        }
+    }
+</style>
+
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-0">
+<div class="row">
+    <div class="col-lg-12 mb-5 text-center">
+        <h4>{{title}}</h4>
+    </div>
+</div>
+        <div class="crossword-grid-container m-2  mb-5"> {# Added a new container for the grid #}
+            {% for row in crossword_data %}
+            <div class="grid-row"> {# Changed to grid-row for specific styling #}
+                {% for cell in row %}
+                    <div class="square {% if not cell %}empty-square{% endif %}"> {# Added empty-square for non-crossword cells #}
+                        {% if cell %}
+                            <input type="text" class="char" maxlength="1" 
+                                data-letter="{{ cell.0 }}" 
+                                value="{% if cell.0 and cell.1 %}{{ cell.0 }}{% endif %}" 
+                                {% if cell.0 and cell.1 %}readonly{% endif %}> {# Removed inline style, will use CSS #}
+                            {% if cell.1 %}
+                                <span class="num">{{ cell.1 }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="row">
+            <div class="across col-lg-6 mb-4">
+                <h3>Across</h3>
+                <ul class="clue-list"> {# Added a ul for list styling #}
+                    {% for row in across %}
+                        <li><strong>{{ row.1 }}.</strong> {{ row.0 }}</li> {# Assuming row.1 is the number #}
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="down col-lg-6 mb-4">
+                <h3>Down</h3>
+                <ul class="clue-list"> {# Added a ul for list styling #}
+                    {% for row in down %}
+                        <li><strong>{{ row.1 }}.</strong> {{ row.0 }}</li> {# Assuming row.1 is the number #}
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputs = document.querySelectorAll('.char');
+        inputs.forEach(input => {
+            // Initial styling for pre-filled cells
+            if (input.readOnly) {
+                input.classList.add('correct');
+            }
+
+            input.addEventListener('input', function() {
+                // Ensure input value is uppercase for comparison
+                this.value = this.value.toUpperCase(); 
+
+                const letter = this.dataset.letter;
+                
+                // Clear previous feedback classes
+                this.classList.remove('correct', 'incorrect');
+
+                if (this.value === letter) {
+                    this.classList.add('correct');
+                } else if (this.value !== '') { // Only mark incorrect if there's an actual input
+                    this.classList.add('incorrect');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

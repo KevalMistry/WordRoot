@@ -1,0 +1,375 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Spelling Drag and Drop
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-4">
+        <h1 class="activity-main-title text-center mb-5">Sort the Spelling Words!</h1>
+        <div class="program-details-wrapper">
+            <div class="row g-5">
+                <div class="col-lg-12">
+
+                   {% for group_data in spelling_groups_data %} {# IMPORTANT: New variable name #}
+  <div class="spelling-group-section mb-5"> {# Added a wrapper div for better styling and separation per group #}
+    <h3 class="group-title">{{ group_data.group_obj.name }}</h3> {# Accessing the group object #}
+
+    <div class="all-words-box mb-4 p-3 rounded-3 shadow-sm">
+      {% for word_info in group_data.all_words_shuffled %} {# Accessing the pre-shuffled list #}
+        <button type="button" class="btn btn-li draggable" 
+                data-correct-stype-id="{{ word_info.spelling_type_id }}" {# Use the ID from the dict #}
+                draggable="true" 
+                id="word-{{ word_info.id }}">
+            {{ word_info.word }}
+        </button>
+      {% empty %}
+        <p class="text-muted w-100 text-center">No words found for this group.</p>
+      {% endfor %}
+    </div>
+
+    <div class="row droppable-types justify-content-center">
+      {% for stype in group_data.spelling_types %} {# Accessing spelling types from the group_data #}
+        <div class="col-md-4 col-sm-6 mb-4"> {# Added Bootstrap column classes for responsiveness #}
+          <div class="droppable-box" id="stype-{{ stype.id }}">
+            <b>{{ stype.name }}</b>
+            <ul class="droppable-list"></ul>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div> {# End spelling-group-section #}
+{% empty %}
+    <div class="col-12 text-center text-muted">
+        <p>No spelling activities available. Please add some spelling groups and words!</p>
+    </div>
+{% endfor %}
+                    
+                    <div class="completion-message-container text-center mt-5">
+                        {# This will be populated by JavaScript upon completion #}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let draggedItem = null;
+        let totalWordsToMatch = 0;
+        let matchedWordsCount = 0;
+
+        // Calculate total words to match
+        document.querySelectorAll('.draggable').forEach(item => {
+            totalWordsToMatch++;
+        });
+
+        document.querySelectorAll('.draggable').forEach(item => {
+            item.addEventListener('dragstart', e => {
+                draggedItem = e.target;
+                e.dataTransfer.effectAllowed = 'move';
+            });
+        });
+
+        document.querySelectorAll('.droppable-box').forEach(dropZone => {
+            dropZone.addEventListener('dragover', e => {
+                e.preventDefault(); // Allow drop
+                dropZone.classList.add('dragover');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+
+            dropZone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+
+                if (draggedItem) {
+                    const correctSTypeId = draggedItem.getAttribute('data-correct-stype-id');
+                    const droppedZoneId = dropZone.id.replace('stype-', '');
+
+                    if (correctSTypeId === droppedZoneId) {
+                        // Correct drop
+                        const ul = dropZone.querySelector('.droppable-list');
+                        ul.appendChild(draggedItem);
+                        draggedItem.setAttribute('draggable', 'false');
+                        draggedItem.classList.add('btn-correct-placed'); // New class for correct placement
+                        
+                        matchedWordsCount++;
+                        checkCompletion();
+
+                    } else {
+                        // Incorrect drop - provide visual feedback
+                        dropZone.classList.add('incorrect-shake');
+                        setTimeout(() => {
+                            dropZone.classList.remove('incorrect-shake');
+                        }, 500); // Shake for half a second
+                        
+                        // Optionally, return the item to its original bank if desired
+                        // For this activity, we let it stay in the wrong box for user to fix,
+                        // but you could add logic here to move it back:
+                        // draggedItem.closest('.all-words-box').appendChild(draggedItem);
+                    }
+                    draggedItem = null; // Reset dragged item
+                }
+            });
+        });
+
+        function checkCompletion() {
+            if (matchedWordsCount === totalWordsToMatch) {
+                const completionMessageContainer = document.querySelector('.completion-message-container');
+                completionMessageContainer.innerHTML = `
+                    <div class="alert alert-success completion-alert animated-bounce-in" role="alert">
+                        🎉 Great job! You've sorted all the spelling words! 🎉
+                    </div>
+                `;
+                // Optionally disable further interaction
+                document.querySelectorAll('.draggable').forEach(btn => {
+                    btn.setAttribute('draggable', 'false');
+                    btn.style.cursor = 'default';
+                });
+            }
+        }
+    });
+</script>
+
+<style>
+    /* Global Styles */
+
+    /* Section & Container Padding for overall layout */
+
+    /* Main Activity Title */
+    .activity-main-title {
+        font-size: 2.5rem;
+        font-weight: 800; /* Extra bold */
+        color: #6a0572; /* Deep purple */
+        text-shadow: 3px 3px 7px rgba(0, 0, 0, 0.15);
+        margin-bottom: 3.5rem !important;
+    }
+
+    /* Group Title (h3) */
+    .group-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #8338ec; /* Medium purple */
+        border-bottom: 3px solid #b19cd9; /* Lighter purple for emphasis */
+        padding-bottom: 10px;
+        margin-bottom: 25px;
+        letter-spacing: 0.03em;
+        text-transform: none;
+    }
+
+    /* All Words Box (draggable words container) */
+    .all-words-box {
+        display: flex; /* Use flexbox for more controlled wrapping */
+        flex-wrap: wrap;
+        justify-content: center; /* Center words */
+        gap: 15px; /* More spacing */
+        background-color: #ffffff;
+        border-radius: 18px; /* Softer rounded corners */
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); /* Pronounced shadow */
+        border: 2px solid #e0b0ff; /* Light purple border */
+        padding: 25px; /* More padding */
+        min-height: 120px; /* Ensure space even if empty */
+        align-items: center; /* Vertically center words */
+    }
+
+    /* Draggable Word Buttons */
+    .btn-li {
+        background-color: #f8f8ff; /* Off-white for words */
+        padding: 14px 22px; /* Larger touch targets */
+        border-radius: 30px; /* Pill shape */
+        border: 2px solid #c9a7ff; /* Matching light purple border */
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        cursor: grab;
+        font-weight: 600;
+        font-size: 1.15rem; /* Larger font */
+        text-align: center;
+        user-select: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        color: #4b0082; /* Dark purple text */
+    }
+    .btn-li:hover {
+        background-color: #e6e6fa; /* Lavender on hover */
+        border-color: #8a2be2; /* Darker purple on hover */
+        transform: translateY(-3px); /* Lift effect */
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    }
+    .btn-li:active {
+        cursor: grabbing;
+        background-color: #d8bfd8; /* Thistle on active */
+        transform: translateY(0);
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.15);
+    }
+
+    /* Style for correctly placed words in droppable boxes */
+    .btn-li.btn-correct-placed {
+        cursor: default;
+        opacity: 1; /* Keep full opacity */
+        background-color: #a8e6a1 !important; /* Green for correct */
+        border-color: #5cb85c !important; /* Darker green border */
+        box-shadow: none;
+        color: #2f6627 !important; /* Dark green text */
+        transform: none; /* Remove hover/active transform */
+        pointer-events: none; /* Disable further dragging */
+    }
+
+    /* Droppable Boxes Container */
+    .droppable-types {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* Wider boxes */
+        margin-top: 30px;
+    }
+
+    /* Individual Droppable Box */
+    .droppable-box {
+        border: 3px dashed #b19cd9; /* Light purple dashed border */
+        border-radius: 18px; /* Softer rounded corners */
+        min-height: 180px; /* Taller boxes */
+        padding: 25px 20px;
+        background: #ffffff;
+        box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+        transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* Center content vertically and horizontally */
+        text-align: center;
+    }
+    .droppable-box.dragover {
+        background-color: #e0f4f9; /* Lighter blue on drag over */
+        border-color: #4682b4; /* Steel blue */
+        box-shadow: 0 0 15px 5px rgba(70, 130, 180, 0.4); /* Stronger glow */
+    }
+    .droppable-box.incorrect-shake {
+        animation: shake 0.5s; /* Apply shake animation */
+        border-color: #e74c3c; /* Red border on incorrect */
+        background-color: #ffe6e6; /* Light red background */
+    }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+
+    /* Droppable Box Title (b tag) */
+    .droppable-box > b {
+        font-size: 1.5rem; /* Larger category title */
+        margin-bottom: 15px;
+        color: #4b0082; /* Dark purple */
+        user-select: none;
+        font-weight: 700;
+    }
+
+    /* Droppable List (ul) within boxes */
+    .droppable-list {
+        list-style: none;
+        padding-left: 0;
+        margin: 0;
+        flex-grow: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center; /* Center words inside list */
+        align-items: center; /* Vertically center words inside list */
+        gap: 10px; /* Spacing between dropped words */
+        min-height: 80px; /* Ensure list itself has space */
+    }
+
+    /* Completion Message */
+    .completion-message-container {
+        min-height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .completion-alert {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #28a745; /* Vibrant green */
+        background-color: #d4edda; /* Light green background */
+        border-color: #28a745;
+        border-radius: 25px;
+        padding: 25px 50px;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4); /* Green glow */
+    }
+
+    /* Animations */
+    @keyframes bounce-in {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    .animated-bounce-in {
+        animation: bounce-in 0.6s ease-out forwards;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.8rem;
+        }
+        .group-title {
+            font-size: 1.8rem;
+        }
+        .btn-li {
+            padding: 10px 18px;
+            font-size: 1rem;
+        }
+        .droppable-box {
+            min-height: 150px;
+            padding: 20px;
+        }
+        .droppable-box > b {
+            font-size: 1.3rem;
+        }
+        .completion-alert {
+            font-size: 2rem;
+            padding: 20px 40px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 2.5rem !important;
+        }
+        .group-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .all-words-box {
+            gap: 10px;
+            padding: 15px;
+        }
+        .btn-li {
+            padding: 8px 15px;
+            font-size: 0.95rem;
+        }
+        .droppable-types {
+            grid-template-columns: 1fr; /* Stack columns on small screens */
+        }
+        .droppable-box {
+            min-height: 120px;
+            padding: 15px;
+        }
+        .droppable-box > b {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        .droppable-list {
+            gap: 6px;
+        }
+        .completion-alert {
+            font-size: 1.6rem;
+            padding: 15px 30px;
+            border-radius: 15px;
+        }
+    }
+</style>
+{% endblock %}

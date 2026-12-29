@@ -1,0 +1,53 @@
+{% load static %}
+<button class="wordroots-tour-launcher" type="button" data-tour-launcher aria-label="Start Rooty's website tour">
+    <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+    <span>Tour</span>
+</button>
+
+<div class="wordroots-tour-masks" data-tour-masks hidden aria-hidden="true">
+    <span data-tour-mask="top"></span>
+    <span data-tour-mask="right"></span>
+    <span data-tour-mask="bottom"></span>
+    <span data-tour-mask="left"></span>
+</div>
+
+<section class="wordroots-tour-panel" data-tour-panel role="dialog" aria-modal="true" aria-labelledby="tour-panel-title" hidden>
+    <div class="wordroots-tour-panel-heading">
+        <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+        <div>
+            <strong id="tour-panel-title">Rooty’s website tour</strong>
+            <span data-tour-progress></span>
+        </div>
+    </div>
+    <p data-tour-message aria-live="polite"></p>
+    <button type="button" class="wordroots-tour-replay" data-tour-replay aria-label="Play this step's voice">
+        <span aria-hidden="true">🔊</span> Play voice
+    </button>
+    <div class="wordroots-tour-actions">
+        <button type="button" class="wordroots-tour-secondary" data-tour-back>Back</button>
+        <button type="button" class="wordroots-tour-secondary" data-tour-skip>Skip tour</button>
+        <button type="button" class="wordroots-tour-next" data-tour-next>Next <span aria-hidden="true">→</span></button>
+    </div>
+</section>
+
+<div class="wordroots-tour-invite-backdrop" data-tour-invite-backdrop hidden>
+    <section class="wordroots-tour-invite" data-tour-invite role="dialog" aria-modal="true" aria-labelledby="tour-invite-title" hidden>
+        <img src="{% static 'img/demo/rooty-bird.png' %}" alt="" class="wordroots-tour-invite-mascot">
+        <span class="wordroots-tour-kicker">A little help from Rooty</span>
+        <h2 id="tour-invite-title">Want a tour of WordRoots?</h2>
+        <p>I can show you the learning trails, activities, and helpful features. You can skip the tour whenever you like.</p>
+        <div class="wordroots-tour-invite-actions">
+            <button type="button" class="wordroots-tour-next" data-tour-start>Yes, show me around <span aria-hidden="true">→</span></button>
+            <button type="button" class="wordroots-tour-secondary" data-tour-decline>Not now</button>
+        </div>
+        <p class="wordroots-tour-error" data-tour-invite-error role="alert" hidden></p>
+    </section>
+</div>
+
+<form data-tour-choice-form method="post" action="{% url 'mark_website_tour_prompted' %}" hidden>
+    {% csrf_token %}
+</form>
+
+<form data-tour-preview-form method="post" action="{% url 'register_website_tour_previews' %}" hidden>
+    {% csrf_token %}
+</form>

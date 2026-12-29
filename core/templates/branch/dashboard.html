@@ -1,0 +1,104 @@
+{% extends "branch/base.html" %}
+{% block title %}Overview | Branch Dashboard{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}A quick look at {{ branch.name|default:"your branch" }} learners and learning activity.{% endblock %}
+
+{% block content %}
+<div class="wr-stats">
+  <div class="wr-card wr-stat">
+    <div class="label">Total learners</div>
+    <div class="value">{{ learner_count }}</div>
+    <div class="note">All learner accounts in this branch.</div>
+  </div>
+  <div class="wr-card wr-stat">
+    <div class="label">Active learners</div>
+    <div class="value">{{ active_learner_count }}</div>
+    <div class="note">Learners who can sign in.</div>
+  </div>
+  <div class="wr-card wr-stat">
+    <div class="label">Inactive learners</div>
+    <div class="value">{{ inactive_learner_count }}</div>
+    <div class="note">Accounts currently disabled.</div>
+  </div>
+  <div class="wr-card wr-stat">
+    <div class="label">Saved activities</div>
+    <div class="value">{{ completed_activity_count }}</div>
+    <div class="note">Total saved progress records.</div>
+  </div>
+</div>
+
+<div class="wr-grid">
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Recent progress</h2>
+        <p>Latest activities saved by learners in your branch.</p>
+      </div>
+      <a class="wr-btn wr-btn-outline" href="{% url 'branch_learner_list' %}">View learners</a>
+    </div>
+    {% if recent_progress %}
+      <div style="overflow:auto;">
+        <table class="wr-table">
+          <thead>
+            <tr>
+              <th>Learner</th>
+              <th>Activity</th>
+              <th>Last saved</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_progress %}
+            <tr>
+              <td><a class="wr-link" href="{% url 'branch_learner_detail' item.user_id %}">{{ item.user.username }}</a></td>
+              <td><span class="wr-muted">{{ item.activity_path }}</span></td>
+              <td>{{ item.last_completed_at|date:"M d, Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="wr-empty">No saved learner progress yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Recent scores</h2>
+        <p>Latest quiz/score submissions.</p>
+      </div>
+    </div>
+    {% if recent_scores %}
+      <div style="overflow:auto;">
+        <table class="wr-table">
+          <thead>
+            <tr>
+              <th>Learner</th>
+              <th>Score</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for score in recent_scores %}
+            <tr>
+              <td><a class="wr-link" href="{% url 'branch_learner_detail' score.user_id %}">{{ score.user.username }}</a></td>
+              <td>
+                {% if score.is_passing %}
+                  <span class="wr-pill wr-pill-green">{{ score.score_percentage }}%</span>
+                {% else %}
+                  <span class="wr-pill wr-pill-orange">{{ score.score_percentage }}%</span>
+                {% endif %}
+              </td>
+              <td>{{ score.completed_at|date:"M d, Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="wr-empty">No scorecards yet.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

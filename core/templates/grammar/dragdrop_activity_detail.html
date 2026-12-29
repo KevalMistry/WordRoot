@@ -1,0 +1,687 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ activity.name|learner_label }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+<section class="program-details-section fix section-padding" >
+  <div class="container">
+    <!-- Game Header -->
+    <div class="game-header text-center mb-5">
+      <h1 class="game-title">🎯 {{ activity.name|learner_label }} 🎯</h1>
+      <p class="game-subtitle">Drag the words to their correct categories!</p>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text">
+          <span id="progressText">0</span> / <span id="totalWords">0</span> words sorted!
+        </div>
+      </div>
+    </div>
+
+    <!-- Word Bank -->
+    <div class="row mb-5">
+      <div class="col-12">
+        <div class="word-bank">
+          <h3 class="bank-title">🌟 Word Bank 🌟</h3>
+          <div class="word-list" id="wordList">
+            {% for type in types %}
+              {% for w in type.words.all|shuffle %}
+                <div class="word-item draggable" data-type="{{ type.id }}" draggable="true">
+                  <span class="word-text">{{ w.word }}</span>
+                  <div class="word-sparkle">✨</div>
+                </div>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drop Zones -->
+    <div class="row">
+      {% for type in types %}
+        <div class="col-lg-6 col-md-12 col-6 mb-4">
+          <div class="category-container">
+            <div class="category-header">
+              <h4 class="category-title">{{ type.name }}</h4>
+              <div class="category-icon">
+                <span class="icon-emoji">🎪</span>
+                <span class="word-counter">0</span>
+              </div>
+            </div>
+            <div class="dropzone" data-type="{{ type.id }}">
+              <div class="drop-area">
+                <div class="drop-placeholder">
+                  <div class="placeholder-icon">📝</div>
+                  <p>Drop {{ type.name|lower }} words here!</p>
+                </div>
+                <div class="dropped-words"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Completion Message -->
+    <div class="completion-section" id="completionSection" style="display: none;">
+      <div class="completion-card">
+        <div class="celebration-header">
+          <h2>🎉 Fantastic Work! 🎉</h2>
+          <div class="celebration-emojis">🌟⭐🎊🏆🎈</div>
+        </div>
+        <p>You've successfully sorted all the words!</p>
+        <div class="achievement-badge">
+          <span class="badge-icon">🏅</span>
+          <span class="badge-text">Word Sorting Champion!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+  /* Global Styles */
+  body {
+    min-height: 100vh;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* Game Header */
+  .game-header {
+    padding: 40px;
+    border-radius: 25px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .game-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 10px,
+      rgba(255,255,255,0.1) 10px,
+      rgba(255,255,255,0.1) 20px
+    );
+    animation: float 20s linear infinite;
+  }
+
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    color: #2c3e50;
+    margin-bottom: 15px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 2;
+  }
+
+  .game-subtitle {
+    font-size: 1.3rem;
+    color: #34495e;
+    margin-bottom: 25px;
+    font-weight: 500;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Progress Bar */
+  .progress-container {
+    position: relative;
+    z-index: 2;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 15px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 25px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4ecdc4, #44a08d);
+    border-radius: 25px;
+    transition: width 0.5s ease;
+    width: 0%;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  .progress-text {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 1.1rem;
+  }
+
+  /* Word Bank */
+  .word-bank {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    padding: 30px;
+    border-radius: 25px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bank-title {
+    font-family: 'Fredoka One', cursive;
+    color: #2c3e50;
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 1.8rem;
+  }
+
+  .word-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: center;
+    min-height: 80px;
+  }
+
+  .word-item {
+    background: linear-gradient(135deg, #ffffff, #f8f9fa);
+    border: 3px solid #e3f2fd;
+    border-radius: 20px;
+    padding: 12px 20px;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.3s ease;
+    position: relative;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #2c3e50;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .word-item:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    border-color: #2196f3;
+  }
+
+  .word-item.dragging {
+    opacity: 0.7;
+    transform: rotate(5deg) scale(1.1);
+    cursor: grabbing;
+    z-index: 1000;
+  }
+
+  .word-sparkle {
+    font-size: 1rem;
+    animation: sparkle 2s infinite;
+  }
+
+  /* Category Containers */
+  .category-container {
+    background: linear-gradient(135deg, #ffffff, #f8f9fa);
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+  }
+
+  .category-container:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+
+  .category-header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .category-title {
+    font-family: 'Fredoka One', cursive;
+    margin: 0;
+    font-size: 1.5rem;
+        color: #fff;
+    font-weight: 500;
+  }
+
+  .category-icon {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon-emoji {
+    font-size: 1.8rem;
+  }
+
+  .word-counter {
+    background: rgba(255,255,255,0.2);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 1rem;
+  }
+
+  /* Drop Zones */
+  .dropzone {
+    min-height: 200px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .drop-area {
+    min-height: 160px;
+    border: 3px dashed #ddd;
+    border-radius: 20px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .dropzone.drag-over .drop-area {
+    border-color: #4ecdc4;
+    background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(68, 160, 141, 0.1));
+    transform: scale(1.02);
+  }
+
+  .drop-placeholder {
+    text-align: center;
+    color: #6c757d;
+    font-weight: 500;
+  }
+
+  .placeholder-icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    opacity: 0.7;
+  }
+
+  .dropped-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+  }
+
+  .dropped-word {
+    background: linear-gradient(135deg, #d4edda, #c3e6cb);
+    border: 2px solid #28a745;
+    border-radius: 15px;
+    padding: 8px 15px;
+    color: #155724;
+    font-weight: 600;
+    animation: dropIn 0.5s ease;
+    position: relative;
+  }
+
+  .dropped-word::after {
+    content: '✓';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #28a745;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+  }
+
+  /* Feedback States */
+  .dropzone.correct {
+    animation: pulseGreen 0.6s ease;
+  }
+
+  .dropzone.incorrect {
+    animation: shake 0.6s ease;
+  }
+
+  .dropzone.incorrect .drop-area {
+    border-color: #dc3545 !important;
+    background: linear-gradient(135deg, rgba(220, 53, 69, 0.1), rgba(220, 53, 69, 0.05)) !important;
+  }
+
+  /* Completion Section */
+  .completion-section {
+    margin-top: 50px;
+  }
+
+  .completion-card {
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    padding: 50px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    animation: slideUp 0.8s ease;
+  }
+
+  .celebration-header h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.8rem;
+    color: #2c3e50;
+    margin-bottom: 20px;
+  }
+
+  .celebration-emojis {
+    font-size: 2.5rem;
+    letter-spacing: 15px;
+    margin-bottom: 25px;
+    animation: bounce 2s infinite;
+  }
+
+  .completion-card p {
+    font-size: 1.4rem;
+    color: #34495e;
+    margin-bottom: 30px;
+    font-weight: 500;
+  }
+
+  .achievement-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    background: rgba(255,255,255,0.3);
+    padding: 20px 30px;
+    border-radius: 50px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: #2c3e50;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+
+  .badge-icon {
+    font-size: 2rem;
+  }
+
+  /* Animations */
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(180deg); }
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  @keyframes sparkle {
+    0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    50% { transform: scale(1.2) rotate(180deg); opacity: 0.7; }
+  }
+
+  @keyframes dropIn {
+    0% { transform: translateY(-20px) scale(0.8); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  @keyframes pulseGreen {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); box-shadow: 0 0 30px rgba(40, 167, 69, 0.3); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  @keyframes bounce {
+    0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
+    40%, 43% { transform: translateY(-15px); }
+    70% { transform: translateY(-7px); }
+    90% { transform: translateY(-3px); }
+  }
+
+  @keyframes slideUp {
+    0% { transform: translateY(50px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Responsive Design */
+  @media (max-width: 768px) {
+    .game-title {
+      font-size: 2.2rem;
+    }
+    
+    .word-item {
+      font-size: 14px;
+      padding: 5px 10px;
+    }
+    
+    .category-title {
+      font-size: 1.3rem;
+    }
+    
+    .celebration-header h2 {
+      font-size: 2.2rem;
+    }
+    
+    .celebration-emojis {
+      font-size: 2rem;
+      letter-spacing: 10px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .game-header, .word-bank {
+      padding: 25px;
+    }
+    
+    .word-list {
+      gap: 10px;
+    }
+    
+    .dropzone {
+      min-height: 150px;
+    }
+    
+    .completion-card {
+      padding: 30px;
+    }
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const draggables = document.querySelectorAll('.draggable');
+  const dropzones = document.querySelectorAll('.dropzone');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const totalWordsSpan = document.getElementById('totalWords');
+  const completionSection = document.getElementById('completionSection');
+  
+  let totalWords = draggables.length;
+  let sortedWords = 0;
+  
+  // Initialize progress
+  totalWordsSpan.textContent = totalWords;
+  updateProgress();
+  
+  // Add sparkle animation to word bank
+  setInterval(() => {
+    const sparkles = document.querySelectorAll('.word-sparkle');
+    sparkles.forEach(sparkle => {
+      sparkle.style.animation = 'none';
+      setTimeout(() => sparkle.style.animation = 'sparkle 2s infinite', 10);
+    });
+  }, 3000);
+
+  draggables.forEach(draggable => {
+    draggable.addEventListener('dragstart', function(e) {
+      e.dataTransfer.setData('text/plain', this.dataset.type);
+      e.dataTransfer.setData('word', this.querySelector('.word-text').textContent);
+      this.classList.add('dragging');
+    });
+    
+    draggable.addEventListener('dragend', function() {
+      this.classList.remove('dragging');
+    });
+  });
+
+  dropzones.forEach(dropzone => {
+    dropzone.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      this.classList.add('drag-over');
+    });
+    
+    dropzone.addEventListener('dragleave', function(e) {
+      if (!this.contains(e.relatedTarget)) {
+        this.classList.remove('drag-over');
+      }
+    });
+
+    dropzone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      this.classList.remove('drag-over');
+      
+      const typeId = e.dataTransfer.getData('text/plain');
+      const word = e.dataTransfer.getData('word');
+      const droppedWordsArea = this.querySelector('.dropped-words');
+      const placeholder = this.querySelector('.drop-placeholder');
+      const wordCounter = this.parentElement.querySelector('.word-counter');
+
+      if (this.dataset.type === typeId) {
+        // Correct drop
+        const wordElement = document.createElement('div');
+        wordElement.className = 'dropped-word';
+        wordElement.textContent = word;
+        droppedWordsArea.appendChild(wordElement);
+        
+        // Hide placeholder if this is the first word
+        if (placeholder) {
+          placeholder.style.display = 'none';
+        }
+        
+        // Update counter
+        const currentCount = droppedWordsArea.children.length;
+        wordCounter.textContent = currentCount;
+        
+        // Visual feedback
+        this.classList.add('correct');
+        setTimeout(() => this.classList.remove('correct'), 1000);
+        
+        // Remove original word
+        const originalWord = Array.from(document.querySelectorAll('.word-item.draggable')).find(
+          el => el.dataset.type === typeId && el.querySelector('.word-text').textContent === word
+        );
+        if (originalWord) {
+          originalWord.style.animation = 'dropIn 0.5s ease reverse';
+          setTimeout(() => originalWord.remove(), 500);
+        }
+        
+        // Update progress
+        sortedWords++;
+        updateProgress();
+        
+        // Check completion
+        if (sortedWords === totalWords) {
+          setTimeout(showCompletion, 1000);
+        }
+        
+      } else {
+        // Incorrect drop
+        this.classList.add('incorrect');
+        setTimeout(() => this.classList.remove('incorrect'), 1000);
+        
+        // Add shake animation to the dragged word
+        const originalWord = Array.from(document.querySelectorAll('.word-item.draggable')).find(
+          el => el.dataset.type === typeId && el.querySelector('.word-text').textContent === word
+        );
+        if (originalWord) {
+          originalWord.style.animation = 'shake 0.6s ease';
+          setTimeout(() => originalWord.style.animation = '', 600);
+        }
+      }
+    });
+  });
+  
+  function updateProgress() {
+    const percentage = (sortedWords / totalWords) * 100;
+    progressFill.style.width = percentage + '%';
+    progressText.textContent = sortedWords;
+  }
+  
+  function showCompletion() {
+    completionSection.style.display = 'block';
+    completionSection.scrollIntoView({ behavior: 'smooth' });
+    
+    // Add confetti effect
+    createConfetti();
+  }
+  
+  function createConfetti() {
+    const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd'];
+    for (let i = 0; i < 50; i++) {
+      setTimeout(() => {
+        const confetti = document.createElement('div');
+        confetti.style.cssText = `
+          position: fixed;
+          top: -10px;
+          left: ${Math.random() * 100}%;
+          z-index: 9999;
+          font-size: ${Math.random() * 20 + 15}px;
+          animation: confetti-fall ${Math.random() * 3 + 2}s linear forwards;
+          pointer-events: none;
+        `;
+        confetti.textContent = '🎊';
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 5000);
+      }, i * 100);
+    }
+  }
+  
+  // Add confetti animation to CSS
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes confetti-fall {
+      0% {
+        transform: translateY(-100vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+});
+</script>
+{% endblock %}

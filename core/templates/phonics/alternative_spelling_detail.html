@@ -1,0 +1,482 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Alternative Spelling - {{ alternative_spelling.name|title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Global Styles for the Section (from previous review) */
+    .program-details-section {
+        padding: 80px 0;
+        background-color: #fcfcfc; /* Lighter background */
+    }
+
+    /* Main Title and Subtitle */
+    .activity-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #673ab7; /* Deep Purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.15);
+        margin-bottom: 20px;
+    }
+    .activity-subtitle {
+        font-size: 1.8rem;
+        color: #9c27b0; /* Medium Purple */
+        font-weight: 600;
+        margin-bottom: 50px; /* Space before buttons */
+    }
+
+    /* Answer Buttons (Draggables) */
+    .answer-btn {
+        cursor: grab; /* Indicate draggable */
+        user-select: none;
+        min-width: 120px; /* Wider buttons */
+        padding: 12px 25px; /* More padding */
+        font-size: 1.2rem; /* Larger text */
+        font-weight: 700; /* Bolder text */
+        border-radius: 50px; /* Pill shape */
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .answer-btn:hover {
+        transform: translateY(-3px); /* Lift on hover */
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+    .answer-btn.is-dragging {
+        opacity: 0.6;
+        border-style: dashed;
+        background-color: #e0f7fa !important; /* Light cyan */
+        color: #00838f !important; /* Dark cyan */
+    }
+    .answer-btn .bi-arrow-down-short { /* SVG arrow */
+        margin-left: 8px;
+        font-size: 1.5rem;
+        transition: transform 0.2s ease;
+    }
+    .answer-btn:hover .bi-arrow-down-short {
+        transform: translateY(3px); /* Make arrow subtly move */
+    }
+
+    /* Drop Boxes */
+    .drop-box-wrapper {
+        min-height: 70px; /* Taller drop box */
+        border: 3px dashed #bdbdbd; /* Thicker, softer dashed border */
+        border-radius: 12px; /* More rounded */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #eceff1; /* Light grey background */
+        transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+        font-weight: 600;
+        font-size: 1.3rem; /* Larger text for dropped word */
+        color: #455a64; /* Darker grey text */
+        position: relative; /* For absolutely positioned feedback */
+    }
+    .drop-box-wrapper.drag-over {
+        border-color: #673ab7; /* Deep purple on drag over */
+        background-color: #e1bee7; /* Light purple */
+        box-shadow: 0 0 15px rgba(103, 58, 183, 0.3);
+    }
+    .drop-box-wrapper.correct {
+        border-color: #43a047 !important; /* Green */
+        background-color: #e8f5e9 !important; /* Lighter green */
+        color: #2e7d32; /* Darker green text */
+        box-shadow: 0 0 15px rgba(67, 160, 71, 0.3);
+    }
+    .drop-box-wrapper.incorrect {
+        border-color: #e53935 !important; /* Red */
+        background-color: #ffebee !important; /* Lighter red */
+        color: #c62828; /* Darker red text */
+        animation: shake 0.5s;
+        box-shadow: 0 0 15px rgba(229, 57, 53, 0.3);
+    }
+
+    /* Row Item Layout */
+    .activity-row-item {
+        background-color: #ffffff;
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08); /* Nicer shadow */
+        padding: 25px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        margin:15px;    height: 280px;
+    }
+    .activity-row-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .activity-row-item p.sentence-text {
+        font-size: 1.15rem; /* Slightly larger sentence text */
+        line-height: 1.6;
+        color: #37474f; /* Dark blue-grey */
+        font-weight: 500;
+    }
+
+    .activity-image {
+        max-height: 180px; /* Taller images */
+        width: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 5px; /* Small inner padding for image */
+    }
+
+    /* Feedback Message inside drop-box */
+    .drop-feedback-message {
+        position: absolute;
+        bottom: -25px; /* Position below the box */
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        padding: 3px 8px;
+        border-radius: 5px;
+        z-index: 10; /* Ensure it's above other elements */
+    }
+    .drop-box-wrapper.correct .drop-feedback-message {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        color: #1b5e20; /* Dark green */
+        background-color: #c8e6c9; /* Light green */
+    }
+    .drop-box-wrapper.incorrect .drop-feedback-message {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        color: #b71c1c; /* Dark red */
+        background-color: #ffcdd2; /* Light red */
+    }
+
+    /* Control Buttons */
+    .control-buttons-container {
+        margin-top: 60px;
+        padding-top: 30px;
+        border-top: 1px dashed #e0e0e0;
+    }
+    .control-btn {
+        font-size: 1.1rem;
+        padding: 10px 25px;
+        border-radius: 30px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+    }
+    .control-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Completion Message */
+    .completion-message {
+        background-color: #e8f5e9; /* Light green background */
+        color: #2e7d32; /* Dark green text */
+        border: 2px solid #a5d6a7; /* Green border */
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-top: 60px;
+        text-align: center;
+        opacity: 0;
+        transform: scale(0.9);
+        animation: fadeInScale 0.6s forwards;
+    }
+
+    /* No words message */
+    .no-words-message {
+        font-size: 1.4rem;
+        color: #6c757d;
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #e9ecef;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes fadeInScale {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .activity-title { font-size: 2.8rem; }
+        .activity-subtitle { font-size: 1.5rem; margin-bottom: 40px; }
+        .answer-btn { min-width: 100px; padding: 10px 20px; font-size: 1.1rem; }
+        .drop-box-wrapper { min-height: 60px; font-size: 1.1rem; }
+        .activity-row-item { padding: 20px; }
+        .activity-row-item p.sentence-text { font-size: 1.05rem; }
+        .activity-image { max-height: 150px; }
+        .control-buttons-container { margin-top: 40px; padding-top: 20px; }
+        .control-btn { font-size: 1rem; padding: 8px 20px; }
+        .completion-message { font-size: 1.5rem; padding: 25px; }
+        .no-words-message { font-size: 1.2rem; padding: 20px; }
+    }
+
+    @media (max-width: 767.98px) {
+        .activity-title { font-size: 2.2rem; margin-bottom: 15px; }
+        .activity-subtitle { font-size: 1.2rem; margin-bottom: 30px; }
+        .answer-btn { min-width: 90px; padding: 8px 15px; font-size: 1rem; }
+        .drop-box-wrapper { min-height: 50px; font-size: 1rem; }
+        .activity-row-item { padding: 15px; }
+        .activity-row-item p.sentence-text { font-size: 0.95rem; }
+        .activity-image { max-height: 120px; }
+        .col-6 { width: 100%; } /* Make each activity item full width on small screens */
+        .control-buttons-container { margin-top: 30px; }
+        .completion-message { font-size: 1.3rem; padding: 20px; }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container py-5">
+        <h1 class="activity-title text-center mb-3">Alternative Spelling Activity</h1>
+        <p class="activity-subtitle text-center">Fill in the blanks with the correct spelling:</p>
+
+        {% if alternative_spelling_words %}
+            <div class="d-flex flex-wrap gap-3 justify-content-center mb-5" id="answer-pool">
+                {% for word in alternative_spelling_words|shuffle %} {# Shuffle for variety #}
+                    <button
+                        type="button"
+                        class="btn btn-outline-primary answer-btn"
+                        draggable="true"
+                        data-answer="{{ word.answer }}"
+                        data-word-id="{{ word.id }}"
+                        aria-label="Drag and drop {{ word.answer }}"
+                    >
+                        {{ word.answer|title }}
+                        <svg class="bi bi-arrow-down-short ms-2" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 4a.5.5 0 0 1 .5.5v5.793l2.146-2.147a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 1 1 .708-.708L7.5 10.293V4.5A.5.5 0 0 1 8 4"/>
+                        </svg>
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="row gy-4" id="activity-items-container">
+                {% for word in alternative_spelling_words %}
+                    <div class="col-12 col-md-6"> {# Make items full width on small, 2 per row on medium+ #}
+                        <div class="row align-items-center activity-row-item">
+                            <div class="col-12 col-lg-6"> {# Sentence takes full width on smaller, 6 col on large+ #}
+                                <p class="mb-lg-0 sentence-text">{{ word.sentence|linebreaksbr }}</p>
+                            </div>
+                            <div class="col-6 col-lg-3 text-center"> {# Image takes 6 col on smaller, 3 col on large+ #}
+                                {% if word.image %}
+                                    <img src="{{ word.image.url }}" alt="{{ word.answer|title }}" class="img-fluid activity-image">
+                                {% else %}
+                                    <div class="text-muted fst-italic small">No image available</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-6 col-lg-3 d-flex justify-content-center"> {# Drop box takes 6 col on smaller, 3 col on large+ #}
+                                <div
+                                    class="drop-box-wrapper w-100"
+                                    role="textbox"
+                                    tabindex="0"
+                                    aria-label="Drop answer for {{ word.answer|title }} here"
+                                    data-word-id="{{ word.id }}"
+                                    data-correct-answer="{{ word.answer }}"
+                                >
+                                    <span class="drop-placeholder">Drop here</span>
+                                    <span class="drop-feedback-message"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex justify-content-center gap-3 mt-5 control-buttons-container">
+                <button type="button" class="btn btn-outline-secondary control-btn" id="reset-button">Reset All</button>
+                <button type="button" class="btn btn-primary control-btn" id="check-button">Check Answers</button>
+            </div>
+
+            <div id="completion-message" class="completion-message d-none">
+                🎉 Congratulations! You've completed all activities! 🎉
+            </div>
+
+        {% else %}
+            <div class="no-words-message">
+                <p>No alternative spelling activities found for "{{ alternative_spelling.name|title }}" yet.</p>
+                <p>Please check back later or contact support.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const answerPool = document.getElementById('answer-pool');
+        const dropBoxes = document.querySelectorAll('.drop-box-wrapper');
+        const resetButton = document.getElementById('reset-button');
+        const checkButton = document.getElementById('check-button');
+        const completionMessage = document.getElementById('completion-message');
+
+        // Store original state for reset
+        const originalAnswerButtonsHTML = answerPool.innerHTML;
+        const originalDropBoxContents = Array.from(dropBoxes).map(box => ({
+            id: box.dataset.wordId,
+            content: box.innerHTML,
+            classes: Array.from(box.classList).filter(cls => !['correct', 'incorrect', 'drag-over'].includes(cls))
+        }));
+
+        let correctDropsCount = 0;
+        const totalActivities = dropBoxes.length;
+
+        // --- Drag and Drop Logic ---
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.wordId);
+            e.target.classList.add('is-dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('is-dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault(); // Allows drop
+            if (!this.classList.contains('correct')) { // Only highlight if not already correctly filled
+                this.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave() {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+
+            const wordId = e.dataTransfer.getData('text/plain');
+            const draggedButton = document.querySelector(`.answer-btn[data-word-id="${wordId}"]`);
+
+            if (!draggedButton || this.classList.contains('correct')) {
+                // If button not found (already dropped) or box already correct, do nothing
+                return;
+            }
+
+            const correctAnswer = this.dataset.correctAnswer;
+            const droppedAnswer = draggedButton.dataset.answer;
+            const feedbackMessage = this.querySelector('.drop-feedback-message');
+            const dropPlaceholder = this.querySelector('.drop-placeholder');
+
+
+            // Remove previous feedback classes
+            this.classList.remove('correct', 'incorrect');
+            feedbackMessage.textContent = ''; // Clear previous message
+
+            if (droppedAnswer === correctAnswer) {
+                this.textContent = droppedAnswer; // Directly set text content
+                this.classList.add('correct');
+                feedbackMessage.textContent = 'Correct!';
+                
+                if (dropPlaceholder) dropPlaceholder.style.display = 'none'; // Hide placeholder once dropped
+                
+                // Remove the button from the pool
+                draggedButton.remove();
+
+                correctDropsCount++;
+                if (correctDropsCount === totalActivities) {
+                    showCompletionMessage();
+                }
+            } else {
+                this.classList.add('incorrect');
+                feedbackMessage.textContent = 'Try again!';
+                setTimeout(() => {
+                    this.classList.remove('incorrect');
+                    feedbackMessage.textContent = ''; // Clear feedback after a moment
+                }, 1000);
+            }
+        }
+
+        // --- Event Listeners Initialization ---
+        function initializeListeners() {
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.addEventListener('dragstart', handleDragStart);
+                btn.addEventListener('dragend', handleDragEnd);
+            });
+
+            dropBoxes.forEach(box => {
+                box.addEventListener('dragover', handleDragOver);
+                box.addEventListener('dragleave', handleDragLeave);
+                box.addEventListener('drop', handleDrop);
+            });
+        }
+
+        // --- Control Button Functions ---
+        function resetActivity() {
+            // Reset answer pool
+            answerPool.innerHTML = originalAnswerButtonsHTML;
+            initializeListeners(); // Re-attach listeners to new buttons
+
+            // Reset drop boxes
+            dropBoxes.forEach(box => {
+                const originalState = originalDropBoxContents.find(item => item.id === box.dataset.wordId);
+                if (originalState) {
+                    box.innerHTML = originalState.content; // Restore original HTML (including placeholder/feedback)
+                    box.className = originalState.classes.join(' '); // Restore original classes
+                }
+                // Ensure placeholder is visible if it was hidden
+                const dropPlaceholder = box.querySelector('.drop-placeholder');
+                if (dropPlaceholder) dropPlaceholder.style.display = 'block';
+
+                box.classList.remove('correct', 'incorrect', 'drag-over');
+            });
+
+            // Reset counts and messages
+            correctDropsCount = 0;
+            completionMessage.classList.add('d-none');
+            completionMessage.classList.remove('d-block');
+        }
+
+        function checkAnswers() {
+            let allCorrect = true;
+            dropBoxes.forEach(box => {
+                const droppedAnswer = box.textContent.trim(); // Get current text content
+                const correctAnswer = box.dataset.correctAnswer;
+
+                box.classList.remove('correct', 'incorrect'); // Clear previous state
+
+                if (droppedAnswer && droppedAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+                    box.classList.add('correct');
+                } else {
+                    box.classList.add('incorrect');
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                showCompletionMessage();
+            } else {
+                // Optionally provide feedback that not all are correct
+                alert("Not all answers are correct yet! Keep trying.");
+            }
+        }
+
+        function showCompletionMessage() {
+            completionMessage.classList.remove('d-none');
+            completionMessage.classList.add('d-block');
+        }
+
+        // Initial setup
+        initializeListeners();
+        resetButton.addEventListener('click', resetActivity);
+        checkButton.addEventListener('click', checkAnswers);
+    });
+</script>
+
+{% endblock %}

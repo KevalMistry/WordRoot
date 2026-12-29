@@ -1,0 +1,346 @@
+{% extends 'base.html' %}
+
+{% block title %}
+{{ expression_group.name }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Section and Container Padding (Adjusted for better flow) */
+    .program-details-section {
+        padding-top: 50px;
+        padding-bottom: 50px;
+    }
+
+    /* Main Activity Title */
+    .activity-main-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #e91e63; /* Pink for primary title */
+        text-shadow: 3px 3px 7px rgba(0, 0, 0, 0.15);
+        margin-bottom: 3.5rem !important;
+    }
+
+    /* Individual Expression Column (Card) */
+    .expression-col {
+        border: 2px solid #f8bbd0; /* Soft pink border */
+        border-radius: 12px; /* More rounded */
+        padding: 20px; /* More padding */
+        margin-bottom: 30px; /* More spacing between rows */
+        background-color: #ffffff; /* White background */
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); /* Stronger, softer shadow */
+        transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.2s ease;
+        position: relative; /* For feedback icon */
+        overflow: hidden; /* To ensure feedback icon stays within bounds */
+        display: flex; /* Flexbox for internal layout */
+        flex-direction: column;
+        align-items: center; /* Center content */
+    }
+    .expression-col:hover:not(.correct-answer):not(.incorrect-answer) {
+        transform: translateY(-5px); /* Lift effect on hover */
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Correct/Incorrect Column Feedback */
+    .expression-col.correct-answer {
+        border-color: #4CAF50 !important; /* Green border */
+        background-color: #e8f5e9; /* Light green background */
+        box-shadow: 0 0 15px rgba(76, 175, 80, 0.4) !important; /* Green glow */
+    }
+    .expression-col.incorrect-answer {
+        border-color: #F44336 !important; /* Red border */
+        background-color: #ffebee; /* Light red background */
+        box-shadow: 0 0 15px rgba(244, 67, 54, 0.4) !important; /* Red glow */
+        animation: shake 0.5s; /* Shake on incorrect */
+    }
+
+    /* Image Styling */
+    .expression-col img {
+        width: 100%;
+        max-height: 200px; /* Taller images */
+        object-fit: contain; /* Keep aspect ratio */
+        border-radius: 10px; /* More rounded image corners */
+        margin-bottom: 20px; /* More space below image */
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        border: 1px solid #fce4ec; /* Subtle border */
+    }
+
+    /* Button Group (Options) */
+    .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px; /* More space between buttons */
+        margin-top: auto; /* Push button group to the bottom of the card */
+        width: 100%; /* Take full width */
+        justify-content: center; /* Center buttons */
+    }
+    .btn-group .btn {
+        flex: 1 1 calc(50% - 10px); /* Two buttons per row, with gap */
+        max-width: calc(50% - 10px); /* Ensures max 2 per row on larger screens */
+        padding: 12px 15px; /* Larger padding for easier clicks */
+        border-radius: 30px; /* Pill shape */
+        border: 2px solid #f48fb1; /* Medium pink border */
+        background-color: #fff;
+        color: #c2185b; /* Darker pink text */
+        font-weight: 700; /* Bolder text */
+        font-size: 1.1rem; /* Larger font size */
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        user-select: none;
+        position: relative; /* For checkmark/X */
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    .btn-group .btn:hover:not(:disabled) {
+        background-color: #e91e63; /* Pink on hover */
+        color: #fff;
+        transform: translateY(-2px); /* Slight lift */
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+    .btn-group .btn:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    .btn-group .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.7;
+        box-shadow: none;
+    }
+
+    /* Specific Button Feedback */
+    .btn.correct-choice {
+        background-color: #81C784 !important; /* Lighter green */
+        border-color: #4CAF50 !important; /* Green */
+        color: #fff !important;
+    }
+    .btn.incorrect-choice {
+        background-color: #EF9A9A !important; /* Lighter red */
+        border-color: #F44336 !important; /* Red */
+        color: #fff !important;
+    }
+
+    /* Feedback Icon on Button */
+    .btn .feedback-icon {
+        margin-left: 8px; /* Space between text and icon */
+        font-size: 1.2em; /* Slightly larger icon */
+        vertical-align: middle;
+    }
+
+    /* Column Gap for Bootstrap Row */
+    .g-4 {
+        gap: 25px; /* Keep existing gap for Bootstrap rows */
+    }
+
+    /* Completion Message */
+    .completion-message-container {
+        min-height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 50px; /* Space above completion message */
+    }
+    .completion-alert {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #28a745;
+        background-color: #d4edda;
+        border-color: #28a745;
+        border-radius: 25px;
+        padding: 25px 50px;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes bounce-in {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    .animated-bounce-in {
+        animation: bounce-in 0.6s ease-out forwards;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.8rem;
+        }
+        .expression-col {
+            padding: 15px;
+        }
+        .expression-col img {
+            max-height: 150px;
+        }
+        .btn-group .btn {
+            font-size: 1rem;
+            padding: 10px 12px;
+            flex: 1 1 calc(100% - 10px); /* Stack buttons on smaller screens */
+            max-width: calc(100% - 10px);
+        }
+        .completion-alert {
+            font-size: 2rem;
+            padding: 20px 40px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 2.5rem !important;
+        }
+        .expression-col {
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .expression-col img {
+            max-height: 120px;
+            margin-bottom: 10px;
+        }
+        .completion-alert {
+            font-size: 1.6rem;
+            padding: 15px 30px;
+            border-radius: 15px;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="activity-main-title text-center mb-5">Match the Expressions!</h1>
+        <div class="program-details-wrapper">
+            <div class="row g-4 justify-content-center"> {# Added justify-content-center for centering #}
+                {% for expression_object in expression_group.expression_objects.all %}
+                    <div class="col-md-4 expression-col" id="exp-col-{{ expression_object.id }}" data-completed="false">
+                        {% if expression_object.image %}
+                            <img src="{{ expression_object.image.url }}" alt="Expression Image" class="img-fluid">
+                        {% endif %}
+                        {# The actual expression text goes here, if not just an image #}
+                        {# For example, if expression_object had a 'text' field: #}
+                        {% if expression_object.text %}
+                            <p class="expression-text text-center fw-bold mb-3">{{ expression_object.text }}</p>
+                        {% endif %}
+                        
+                        <div class="btn-group" role="group" aria-label="Options for expression {{ forloop.counter }}">
+                            {% for option in expression_object.options.all %}
+                                <button
+                                    type="button"
+                                    class="btn option-btn"
+                                    data-correct="{{ option.is_correct|yesno:'True,False' }}" {# Explicitly 'True' or 'False' string #}
+                                    data-col-id="exp-col-{{ expression_object.id }}"
+                                    onclick="checkAnswer(this)"
+                                >
+                                    {{ option.option_text }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12 text-center text-muted">
+                        <p>No expression objects found for this group. Please add some expressions!</p>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="completion-message-container text-center">
+                {# This will be populated by JavaScript upon completion #}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let correctExpressionCount = 0;
+    const totalExpressions = document.querySelectorAll('.expression-col').length;
+
+    function checkAnswer(button) {
+        const isCorrect = button.getAttribute('data-correct') === 'True'; // Check for "True" string
+        const colId = button.getAttribute('data-col-id');
+        const colElement = document.getElementById(colId);
+        const buttonGroup = button.closest('.btn-group');
+
+        // Prevent re-answering if this question is already marked as correctly completed
+        if (colElement.dataset.completed === 'true') {
+            return;
+        }
+
+        // Disable all buttons in this specific group to prevent multiple selections
+        Array.from(buttonGroup.children).forEach(btn => {
+            btn.disabled = true;
+            btn.classList.add('disabled'); // Add a class for consistent disabled styling
+        });
+
+        // Remove any previous feedback classes from the column
+        colElement.classList.remove('correct-answer', 'incorrect-answer');
+
+        if (isCorrect) {
+            colElement.classList.add('correct-answer');
+            colElement.dataset.completed = 'true'; // Mark this expression as correctly completed
+            button.classList.add('correct-choice');
+            button.innerHTML += ' <span class="feedback-icon">✔</span>'; // Add a checkmark icon
+
+            correctExpressionCount++; // Increment the count of correctly answered expressions
+            checkAllExpressionsCompleted(); // Check if all expressions are done
+        } else {
+            colElement.classList.add('incorrect-answer');
+            button.classList.add('incorrect-choice');
+            button.innerHTML += ' <span class="feedback-icon">✖</span>'; // Add an 'X' icon
+
+            // Reset after a short delay for incorrect answers
+            setTimeout(() => {
+                colElement.classList.remove('incorrect-answer'); // Remove red highlight
+                button.classList.remove('incorrect-choice'); // Remove red button style
+                // Remove the icon. Using textContent to get only text, then trimming.
+                // Or, more robustly, store original HTML if complex, but for simple text, this is fine.
+                button.innerHTML = button.textContent.replace('✔', '').replace('✖', '').trim(); 
+                
+                // Re-enable buttons only if the question is NOT yet correctly completed
+                if (colElement.dataset.completed !== 'true') {
+                    Array.from(buttonGroup.children).forEach(btn => {
+                        btn.disabled = false;
+                        btn.classList.remove('disabled');
+                    });
+                }
+            }, 1200); // 1.2 seconds for feedback and reset
+        }
+    }
+
+    // Function to check if all expressions have been correctly answered
+    function checkAllExpressionsCompleted() {
+        if (correctExpressionCount === totalExpressions) {
+            const completionMessageContainer = document.querySelector('.completion-message-container');
+            completionMessageContainer.innerHTML = `
+                <div class="alert alert-success completion-alert animated-bounce-in" role="alert">
+                    🎉 Excellent! You've matched all the expressions! 🎉
+                </div>
+            `;
+            // Optional: You could add a button here to restart the activity or navigate
+        }
+    }
+
+    // Initialize data attributes and event listeners on DOM load
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initialize the 'data-completed' status for each expression column
+        document.querySelectorAll('.expression-col').forEach(col => {
+            col.dataset.completed = 'false';
+        });
+
+        // Ensure data-correct attribute is consistently a string "True" or "False"
+        // This is important because Django's boolean `True` will render as "True" in HTML,
+        // and JavaScript comparisons need to match this string exactly.
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            const isCorrectRaw = btn.getAttribute('data-correct');
+            // If it's already "True" or "False", keep it. Otherwise, convert.
+            if (isCorrectRaw !== 'True' && isCorrectRaw !== 'False') {
+                btn.dataset.correct = (isCorrectRaw === true).toString(); // Convert actual boolean to string
+            }
+        });
+    });
+</script>
+
+{% endblock %}

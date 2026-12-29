@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Blends
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Section and Container Padding & Background */
+    .program-details-section {
+        padding: 60px 0; /* More vertical padding */
+    }
+
+    /* Main Title Styling */
+    .activity-main-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #673ab7; /* Deep purple color for main title */
+        text-shadow: 2px 2px 7px rgba(0, 0, 0, 0.15);
+        margin-bottom: 60px; /* More space below title */
+    }
+
+    /* Card Styling */
+    .card {
+        border: none; /* Remove default card border */
+        border-radius: 15px; /* More rounded corners for cards */
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); /* Soft initial shadow */
+        overflow: hidden; /* Ensures border-radius applies to children */
+        background-color: #ffffff; /* White card background */
+    }
+
+    .card:hover {
+        transform: translateY(-10px); /* Lift card on hover */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); /* More pronounced shadow on hover */
+    }
+
+    .card-body {
+        padding: 30px; /* More padding inside card body */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center; /* Center content horizontally */
+    }
+
+    .card-title {
+        font-size: 2.2rem; /* Larger font size for blend type */
+        font-weight: 700;
+        color: #424242; /* Dark grey for card title */
+        text-transform: capitalize; /* Ensure blend type is capitalized */
+        margin-bottom: 25px; /* More space below title */
+    }
+
+    /* View Activities Button */
+    .btn-primary {
+        background-color: #9c27b0; /* Purple button */
+        border-color: #9c27b0;
+        padding: 12px 30px; /* Larger padding for button */
+        border-radius: 30px; /* Pill shape */
+        font-size: 1.1rem;
+        font-weight: 600;
+        transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary:hover {
+        background-color: #7b1fa2; /* Darker purple on hover */
+        border-color: #7b1fa2;
+        transform: translateY(-3px); /* Slight lift on hover */
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-primary:active {
+        transform: translateY(0); /* Return to normal on click */
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Empty State Message */
+    .text-muted {
+        font-size: 1.2rem;
+        margin-top: 30px;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.8rem;
+            margin-bottom: 50px;
+        }
+        .card-title {
+            font-size: 1.8rem;
+        }
+        .btn-primary {
+            padding: 10px 25px;
+            font-size: 1rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 40px;
+        }
+        .card {
+            margin-bottom: 25px; /* Adjust margin for smaller screens */
+        }
+        .card-body {
+            padding: 25px;
+        }
+        .card-title {
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            padding: 8px 20px;
+            font-size: 0.95rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .activity-main-title {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+        }
+        .card {
+            width: 90%; /* Make cards fill more width on very small screens */
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .card-title {
+            font-size: 1.4rem;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="text-center activity-main-title">{{ level|capfirst }} Level Blends</h1>
+
+        {% if blends %}
+        <div class="row justify-content-center">
+            {% for blend in blends %}
+            <div class="col-md-4 col-sm-6 mb-4 d-flex"> {# d-flex for equal height cards #}
+                <div class="card h-100 text-center shadow-sm border-0">
+                    <div class="card-body">
+                        <h2 class="card-title">
+                            {% if 'blend' in blend.type|lower %}{{ blend.type|title }}{% else %}{{ blend.type|title }} Blends{% endif %}
+                        </h2>
+                        <a href="{% url 'blend_for_list' blend.id %}" class="btn btn-primary mt-auto"> {# mt-auto pushes button to bottom #}
+                            Explore Activities
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center text-muted">No blend categories found for the <strong>{{ level|capfirst }}</strong> level yet. Please check back later!</p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

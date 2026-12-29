@@ -1,0 +1,168 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Branch Dashboard | WordRoots{% endblock %}</title>
+  <link rel="icon" type="image/x-icon" sizes="any" href="{% static 'img/logo/favicon.ico' %}?v=1">
+  <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/logo/rooty-favicon.png' %}?v=1">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="apple-touch-icon" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+  <style>
+    :root{
+      --wr-ink:#2f3a3a; --wr-muted:#6c7a7a; --wr-bg:#fbf7f1; --wr-card:#ffffff; --wr-line:#eadfce;
+      --wr-green:#1f8f7a; --wr-green-soft:#e9f7f3; --wr-orange:#ef8a43; --wr-orange-soft:#fff1e7;
+      --wr-danger:#c6535a; --wr-shadow:0 10px 30px rgba(47,58,58,.06); --wr-radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Nunito',sans-serif;background:linear-gradient(180deg,#fffaf4 0%, var(--wr-bg) 100%);color:var(--wr-ink);}
+    a{color:var(--wr-green);text-decoration:none}
+    a:hover{color:#176e5e}
+    .wr-shell{display:flex;min-height:100vh}
+    .wr-sidebar{width:280px;background:#fff;border-right:1px solid var(--wr-line);padding:28px 22px;position:sticky;top:0;align-self:flex-start;min-height:100vh}
+    .wr-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--wr-line)}
+    .wr-brand img{width:52px;height:52px;object-fit:contain}
+    .wr-brand .title{font-family:'Baloo 2',cursive;font-size:28px;line-height:1;color:#2f5f57;margin:0}
+    .wr-brand .sub{font-size:12px;color:var(--wr-muted);font-weight:700;letter-spacing:.03em;margin-top:4px}
+    .wr-nav{display:flex;flex-direction:column;gap:8px}
+    .wr-nav a{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;color:var(--wr-ink);font-weight:700}
+    .wr-nav a:hover{background:#faf6ef}
+    .wr-nav a.active{background:var(--wr-green-soft);color:#176e5e}
+    .wr-nav .dot{width:8px;height:8px;border-radius:50%;background:#d7cabb}
+    .wr-nav a.active .dot{background:var(--wr-green)}
+    .wr-side-meta{margin-top:28px;padding:16px;background:#fcf8f2;border:1px solid var(--wr-line);border-radius:14px}
+    .wr-side-meta .label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#8a7a6a;margin-bottom:6px}
+    .wr-side-meta .value{font-weight:800;color:var(--wr-ink);word-break:break-word}
+    .wr-side-meta .muted{font-size:13px;color:var(--wr-muted);margin-top:4px}
+    .wr-main{flex:1;min-width:0}
+    .wr-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 32px;background:rgba(255,250,244,.85);backdrop-filter:blur(6px);border-bottom:1px solid var(--wr-line);position:sticky;top:0;z-index:5}
+    .wr-top h1{margin:0;font-family:'Baloo 2',cursive;font-size:34px;line-height:1.1;color:#2f5f57}
+    .wr-top .crumb{margin-top:6px;color:var(--wr-muted);font-size:14px;font-weight:600}
+    .wr-userbox{display:flex;align-items:center;gap:14px}
+    .wr-avatar{width:42px;height:42px;border-radius:14px;background:var(--wr-orange-soft);color:var(--wr-orange);display:flex;align-items:center;justify-content:center;font-weight:800;font-family:'Baloo 2',cursive;font-size:20px}
+    .wr-userbox .name{font-weight:800;font-size:14px}
+    .wr-userbox .role{font-size:12px;color:var(--wr-muted);font-weight:700}
+    .wr-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;border:1px solid transparent;font-weight:800;font-size:14px;cursor:pointer;transition:.18s ease;background:#fff}
+    .wr-btn-primary{background:var(--wr-green);color:#fff;box-shadow:0 6px 16px rgba(31,143,122,.18)}
+    .wr-btn-primary:hover{background:#187562;color:#fff}
+    .wr-btn-outline{border-color:#d9cdc0;color:var(--wr-ink);background:#fff}
+    .wr-btn-outline:hover{background:#faf7f2;color:var(--wr-ink)}
+    .wr-btn-danger{background:#fff3f3;border-color:#f0d2d4;color:var(--wr-danger)}
+    .wr-content{padding:28px 32px 40px}
+    .wr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:24px}
+    .wr-card{background:var(--wr-card);border:1px solid var(--wr-line);border-radius:var(--wr-radius);box-shadow:var(--wr-shadow)}
+    .wr-stat{padding:22px}
+    .wr-stat .label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#7e7a73;margin-bottom:10px}
+    .wr-stat .value{font-family:'Baloo 2',cursive;font-size:38px;line-height:1;color:#2f5f57}
+    .wr-stat .note{margin-top:8px;font-size:13px;color:var(--wr-muted);font-weight:600}
+    .wr-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+    .wr-panel{padding:22px}
+    .wr-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+    .wr-panel-head h2{margin:0;font-family:'Baloo 2',cursive;font-size:26px;color:#355d57}
+    .wr-panel-head p{margin:5px 0 0;color:var(--wr-muted);font-size:14px;font-weight:600}
+    .wr-table{width:100%;border-collapse:separate;border-spacing:0}
+    .wr-table th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#7d7a74;padding:10px 12px;border-bottom:1px solid var(--wr-line);font-weight:800}
+    .wr-table td{padding:14px 12px;border-bottom:1px solid #f0e8dd;vertical-align:middle;font-size:14px}
+    .wr-table tr:last-child td{border-bottom:none}
+    .wr-pill{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800}
+    .wr-pill-green{background:#eaf7f2;color:#1f7f6b}
+    .wr-pill-gray{background:#f3efea;color:#7a746d}
+    .wr-pill-orange{background:#fff1e7;color:#d96f2b}
+    .wr-empty{padding:28px 18px;text-align:center;color:var(--wr-muted);font-weight:600}
+    .wr-alert{padding:14px 16px;border-radius:12px;margin-bottom:16px;font-weight:700;font-size:14px;border:1px solid transparent}
+    .wr-alert-success{background:#eef8f4;color:#1e6f5d;border-color:#d7ece5}
+    .wr-alert-error,.wr-alert-danger{background:#fff4f4;color:#b24a52;border-color:#f2dada}
+    .wr-alert-warning{background:#fff8ed;color:#9a6522;border-color:#f3e3c7}
+    .wr-alert-info{background:#f3f8ff;color:#456a9a;border-color:#dce8f8}
+    .wr-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .wr-field{margin-bottom:0}
+    .wr-field.full{grid-column:1/-1}
+    .wr-field label{display:block;font-size:13px;font-weight:800;color:#4a5757;margin-bottom:7px}
+    .wr-field .helptext,.wr-field .help{display:block;margin-top:6px;font-size:12px;color:#7b7b76;line-height:1.45}
+    .wr-field input[type="text"],.wr-field input[type="email"],.wr-field input[type="password"],.wr-field select,.wr-field textarea{
+      width:100%;padding:12px 14px;border-radius:12px;border:1px solid #dccfbe;background:#fff;color:var(--wr-ink);font:inherit;
+    }
+    .wr-field input:focus,.wr-field select:focus,.wr-field textarea:focus{outline:none;border-color:#8bcbb8;box-shadow:0 0 0 4px rgba(31,143,122,.08)}
+    .wr-check{display:flex;align-items:center;gap:10px;padding:12px 0}
+    .wr-check label{margin:0}
+    .wr-errors{margin:6px 0 0;padding:0;list-style:none;color:#c6535a;font-size:12px;font-weight:700}
+    .wr-actions{display:flex;gap:12px;align-items:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--wr-line)}
+    .wr-search{display:flex;gap:10px;align-items:center}
+    .wr-search input{min-width:260px;padding:11px 14px;border-radius:12px;border:1px solid #dccfbe;font:inherit}
+    .wr-kv{display:grid;grid-template-columns:180px 1fr;gap:10px 16px}
+    .wr-kv .k{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#7e7a73;padding-top:2px}
+    .wr-kv .v{font-weight:600;color:var(--wr-ink);word-break:break-word}
+    .wr-link{font-weight:800}
+    .wr-muted{color:var(--wr-muted)}
+    @media (max-width: 1100px){.wr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-grid{grid-template-columns:1fr}}
+    @media (max-width: 900px){.wr-shell{display:block}.wr-sidebar{width:auto;min-height:auto;position:relative}.wr-top{padding:20px}.wr-content{padding:20px}}
+    @media (max-width: 700px){.wr-stats,.wr-form-grid{grid-template-columns:1fr}.wr-top{flex-direction:column;align-items:flex-start}.wr-search{width:100%;flex-direction:column;align-items:stretch}.wr-search input{min-width:0;width:100%}.wr-kv{grid-template-columns:1fr;gap:4px}}
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="wr-shell">
+    <aside class="wr-sidebar">
+      <div class="wr-brand">
+        <img src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+        <div>
+          <p class="title">WordRoots</p>
+          <div class="sub">Branch Dashboard</div>
+        </div>
+      </div>
+      <nav class="wr-nav" aria-label="Branch dashboard">
+        <a href="{% url 'branch_dashboard' %}" class="{% if active_nav == 'dashboard' %}active{% endif %}"><span class="dot"></span>Overview</a>
+        <a href="{% url 'branch_learner_list' %}" class="{% if active_nav == 'learners' %}active{% endif %}"><span class="dot"></span>Learners</a>
+        <a href="{% url 'branch_learner_create' %}" class="{% if active_nav == 'learners' and mode == 'create' %}active{% endif %}"><span class="dot"></span>Add learner</a>
+        <a href="{% url 'index' %}"><span class="dot"></span>View website</a>
+      </nav>
+
+      <div class="wr-side-meta">
+        <div class="label">Branch</div>
+        <div class="value">{{ branch.name|default:"No branch assigned" }}</div>
+        {% if branch and branch.code %}<div class="muted">Code: {{ branch.code }}</div>{% endif %}
+        {% if branch and not branch.is_active %}<div class="muted" style="color:#c6535a;">This branch is inactive.</div>{% endif %}
+      </div>
+      <div class="wr-side-meta" style="margin-top:12px;">
+        <div class="label">Signed in as</div>
+        <div class="value">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="muted">Branch Admin</div>
+      </div>
+    </aside>
+
+    <main class="wr-main">
+      <div class="wr-top">
+        <div>
+          <h1>{% block page_title %}Branch Dashboard{% endblock %}</h1>
+          <div class="crumb">{% block page_subtitle %}Manage learners and view progress for your branch.{% endblock %}</div>
+        </div>
+        <div class="wr-userbox">
+          <div style="text-align:right;">
+            <div class="name">{{ request.user.username }}</div>
+            <div class="role">{{ branch.name|default:"Branch admin" }}</div>
+          </div>
+          <div class="wr-avatar">{{ request.user.username|first|upper }}</div>
+          <form method="post" action="{% url 'logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="wr-btn wr-btn-outline">Log out</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="wr-content">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="wr-alert wr-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

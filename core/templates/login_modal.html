@@ -1,0 +1,87 @@
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <title>Log in | WordRoots</title>
+  <link rel="icon" type="image/x-icon" sizes="any" href="{% static 'img/logo/favicon.ico' %}?v=1">
+  <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/logo/rooty-favicon.png' %}?v=1">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="apple-touch-icon" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/wordroots-demo.css' %}?v=9">
+  <link rel="stylesheet" href="{% static 'css/wordroots-auth.css' %}">
+  <link rel="stylesheet" href="{% static 'css/wordroots-tour.css' %}?v=4">
+</head>
+<body class="auth-page"
+      data-tour-page="login"
+      data-tour-activity="false"
+      data-tour-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+      data-tour-prompted="{% if user.is_authenticated %}{{ user.website_tour_prompted|yesno:'true,false' }}{% else %}false{% endif %}"
+      data-tour-home-url="{% url 'index' %}"
+      data-tour-about-url="{% url 'about' %}"
+      data-tour-blog-url="{% url 'blog_list' %}"
+      data-tour-videos-url="{% url 'video_course_list' %}"
+      data-tour-login-url="{% url 'login' %}"
+      data-tour-voice-base="{% static 'Rooty_Voices/' %}">
+  <main class="auth-shell">
+    <section class="auth-welcome" aria-labelledby="welcome-title">
+      <a class="auth-brand" href="{% url 'index' %}" aria-label="WordRoots home">
+        <img src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+      </a>
+      <span class="auth-eyebrow"><span aria-hidden="true">✦</span> Your learning space</span>
+      <h1 id="welcome-title">Welcome back,<br><span>word explorer!</span></h1>
+      <p>Sign in to find your lessons, stories, and next little win.</p>
+      <div class="auth-mascot">
+        <img src="{% static 'img/demo/rooty-bird.png' %}" alt="" aria-hidden="true">
+        <span>Rooty saved you a spot. Let’s keep growing!</span>
+      </div>
+      <span class="auth-decoration auth-decoration-one" aria-hidden="true">✦</span>
+      <span class="auth-decoration auth-decoration-two" aria-hidden="true">✧</span>
+    </section>
+
+    <section class="auth-form-panel" aria-labelledby="login-title">
+      <a class="auth-back-link" href="{% url 'index' %}"><span aria-hidden="true">←</span> Back to WordRoots</a>
+      <div class="auth-form-heading">
+        <span class="auth-form-icon" aria-hidden="true">🔐</span>
+        <span class="eyebrow"><span class="eyebrow-dot"></span> Ready when you are</span>
+        <h2 id="login-title">Log in to your account</h2>
+        <p>Use the username and password provided by your learning centre.</p>
+      </div>
+
+      {% if request.GET.access_limit == '1' %}
+      <p class="auth-limit-notice" role="status">That was your one free activity in this trail. Log in to keep exploring more lessons.</p>
+      {% endif %}
+
+      <form class="auth-form" method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if form.non_field_errors %}
+        <div class="auth-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="auth-field">
+          <label for="id_username">Username</label>
+          <input id="id_username" name="username" type="text" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" autocapitalize="none" required autofocus>
+          {% if form.username.errors %}<div class="auth-field-error" role="alert">{{ form.username.errors }}</div>{% endif %}
+        </div>
+        <div class="auth-field">
+          <label for="id_password">Password</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+          {% if form.password.errors %}<div class="auth-field-error" role="alert">{{ form.password.errors }}</div>{% endif %}
+        </div>
+        <button class="auth-submit" type="submit">Let’s get learning <span aria-hidden="true">→</span></button>
+      </form>
+
+      <p class="auth-help">Need a hand signing in? <a href="tel:+919974676747">Talk to our team</a></p>
+    </section>
+  </main>
+  <footer class="auth-footer">Made with <span aria-label="love">♥</span> for little learners</footer>
+  {% include 'website_tour_controls.html' %}
+  <script src="{% static 'js/wordroots-tour.js' %}?v=10" defer></script>
+</body>
+</html>

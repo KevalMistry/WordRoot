@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+
+{% block title %}
+English Alphabets
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* General Section Styling */
+    .program-details-section {
+        padding: 50px 0; /* Add more vertical padding */
+        background-color: #fcfcfc; /* A very light, clean background */
+    }
+
+    /* Main Title Styling */
+    .main-alphabet-title {
+        font-size: 3.8rem; /* Larger font size for the main title */
+        font-weight: 800; /* Extra bold */
+        color: #3f51b5; /* Deep blue color */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.15); /* Softer, more pronounced shadow */
+        margin-bottom: 60px; /* More space below the title */
+        letter-spacing: 1px; /* Slightly wider letter spacing */
+    }
+
+    /* Table Styling */
+    .alphabet-table {
+        border-collapse: separate; /* Allows for border-radius on cells */
+        border-spacing: 0; /* No space between cell borders */
+        border-radius: 15px; /* Rounded corners for the whole table */
+        overflow: hidden; /* Ensures content stays within rounded corners */
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1); /* Softer, more prominent shadow */
+        background-color: #ffffff; /* White background for the table */
+    }
+
+    .alphabet-table thead th {
+        background-color: #673ab7; /* Deep purple for header background */
+        color: #ffffff; /* White text for header */
+        font-size: 1.3rem; /* Larger font for table headers */
+        font-weight: 700;
+        padding: 18px 25px; /* More padding */
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: none; /* Remove default border */
+    }
+    .alphabet-table thead th:first-child {
+        border-top-left-radius: 15px; /* Top-left corner for the first header */
+    }
+    .alphabet-table thead th:last-child {
+        border-top-right-radius: 15px; /* Top-right corner for the last header */
+    }
+
+
+    .alphabet-table tbody tr {
+        transition: background-color 0.2s ease; /* Smooth transition on hover */
+    }
+    .alphabet-table tbody tr:nth-child(even) {
+        background-color: #f9f9f9; /* Lighter stripe for even rows */
+    }
+    .alphabet-table tbody tr:hover {
+        background-color: #f0f0f0; /* Subtle hover effect */
+    }
+
+    .alphabet-table tbody td {
+        padding: 15px 25px; /* Consistent padding for cells */
+        vertical-align: middle; /* Center content vertically */
+        border-color: #e0e0e0; /* Lighter border color for cells */
+    }
+
+    /* Letter Column Styling */
+    .alphabet-table tbody td:first-child {
+        width: 100px; /* Fixed width for the letter column */
+        font-size: 2.5rem; /* Larger font size for the alphabet letter */
+        font-weight: 900; /* Extra bold */
+        color: #3f51b5; /* Deep blue for letters */
+        text-align: center; /* Center the letter */
+        background-color: #e8eaf6; /* Light lavender background for letter column */
+        border-right: 2px solid #c5cae9; /* Stronger right border */
+    }
+
+    /* Words Container (Flexbox for wrapping buttons) */
+    .words-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px; /* Space between word buttons */
+        justify-content: flex-start; /* Align buttons to the start */
+    }
+
+    /* Word Button Styling */
+    .word-button {
+        background-color: #90caf9; /* Light blue button background */
+        border: 2px solid #64b5f6; /* Medium blue border */
+        color: #1976d2; /* Darker blue text */
+        font-size: 1rem; /* Standard font size */
+        padding: 10px 18px; /* Good padding for clickable area */
+        border-radius: 25px; /* Pill shape */
+        display: inline-flex;
+        align-items: center;
+        gap: 8px; /* Space between icon and text */
+        cursor: pointer;
+        transition: all 0.2s ease; /* Smooth transitions */
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        font-weight: 600;
+    }
+
+    .word-button:hover {
+        background-color: #42a5f5; /* Darker blue on hover */
+        border-color: #2196f3;
+        color: #ffffff; /* White text on hover */
+        transform: translateY(-2px); /* Slight lift effect */
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .word-button:active {
+        transform: translateY(0); /* Return to normal on click */
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Audio Icon Styling within button */
+    .word-button .audio-icon {
+        font-size: 1.1rem;
+    }
+
+    /* No entries message */
+    .no-entries-message {
+        font-size: 1.3rem;
+        color: #6c757d;
+        margin-top: 40px;
+        padding: 20px;
+        background-color: #f1f1f1;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .main-alphabet-title {
+            font-size: 3rem;
+            margin-bottom: 50px;
+        }
+        .alphabet-table thead th {
+            font-size: 1.1rem;
+            padding: 15px 20px;
+        }
+        .alphabet-table tbody td {
+            padding: 12px 20px;
+        }
+        .alphabet-table tbody td:first-child {
+            width: 80px;
+            font-size: 2rem;
+        }
+        .word-button {
+            font-size: 0.95rem;
+            padding: 8px 15px;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .main-alphabet-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+        .alphabet-table {
+            border-radius: 10px;
+        }
+        .alphabet-table thead th {
+            font-size: 1rem;
+            padding: 12px 15px;
+        }
+        .alphabet-table tbody td {
+            padding: 10px 15px;
+        }
+        .alphabet-table tbody td:first-child {
+            width: 60px;
+            font-size: 1.8rem;
+        }
+        .word-button {
+            font-size: 0.9rem;
+            padding: 7px 12px;
+            gap: 5px;
+        }
+        .word-button .audio-icon {
+            font-size: 1rem;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .main-alphabet-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .alphabet-table {
+            border-radius: 8px;
+        }
+        .alphabet-table thead th {
+            font-size: 0.9rem;
+            padding: 10px;
+        }
+        .alphabet-table tbody td {
+            padding: 8px 10px;
+        }
+        .alphabet-table tbody td:first-child {
+            width: 50px;
+            font-size: 1.5rem;
+        }
+        .words-container {
+            gap: 8px;
+            justify-content: center; /* Center buttons on very small screens */
+        }
+        .word-button {
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            gap: 4px;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-4">
+        <h1 class="display-4 fw-bold text-center mb-5 main-alphabet-title">English Alphabet List</h1>
+
+        {% if english_alphabet %}
+        <table class="table table-bordered table-striped alphabet-table">
+            <thead>
+                <tr>
+                    <th>Letter</th>
+                    <th>Associated Words</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}
+                    {# filter:"letter"|get:letter needs to be carefully implemented in your custom_filters.py #}
+                    {# Assuming english_alphabet is a dictionary or similar structure mapping letters to lists of word objects #}
+                    {% with words=english_alphabet|get_words_for_letter:letter %}
+                        {% if words %}
+                            <tr>
+                                <td class="fw-bold">{{ letter }}</td>
+                                <td>
+                                    <div class="words-container">
+                                        {% for word in words %}
+                                            <button
+                                                type="button"
+                                                class="word-button"
+                                                onclick="playAudio('{{ word.audio.url }}', this)"
+                                            >
+                                                <i class="fas fa-volume-up audio-icon"></i> {# Using Font Awesome for the icon #}
+                                                <span>{{ word.word }}</span>
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endwith %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p class="text-center text-muted mt-4 no-entries-message">
+                No alphabet entries available yet. Please check back later!
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    function playAudio(url, button) {
+        const audio = new Audio(url);
+        if (button) {
+            button.disabled = true; // Disable button while audio plays
+            // Add a visual indicator, e.g., changing text or adding a class
+            // button.textContent = 'Playing...';
+            button.classList.add('playing-audio');
+        }
+
+        audio.play().catch(e => {
+            console.error("Audio playback failed:", e);
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('playing-audio');
+                // button.textContent = '🔊 ' + button.querySelector('span').textContent; // Reset text
+            }
+        });
+
+        audio.onended = () => {
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('playing-audio');
+                // button.textContent = '🔊 ' + button.querySelector('span').textContent; // Reset text
+            }
+        };
+    }
+</script>
+{% endblock %}

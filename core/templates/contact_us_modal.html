@@ -1,0 +1,163 @@
+<!-- Contact Us Modal -->
+<div class="modal fade wordroots-contact-modal" id="contactUsModal" tabindex="-1" aria-labelledby="contactUsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content wordroots-contact-content">
+            <div class="modal-header wordroots-contact-header">
+                <div>
+                    <h2 class="modal-title wordroots-contact-title" id="contactUsModalLabel">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i> Send us a message
+                    </h2>
+                    <p class="wordroots-contact-intro">We’d love to hear from you. Share your details and we’ll be in touch.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body wordroots-contact-body">
+                <div id="contactSuccessMsg" class="wordroots-contact-success" role="status" hidden>
+                    <div class="wordroots-contact-success-icon" aria-hidden="true">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+                    <h3>Thank you!</h3>
+                    <p>Your message has been sent. We’ll be in touch soon.</p>
+                    <button type="button" class="wordroots-contact-submit" data-bs-dismiss="modal">Close</button>
+                </div>
+
+                <form id="contactUsForm" action="{% url 'contact_us' %}" method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label wordroots-contact-label" for="contact_name">Your name <span aria-hidden="true">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text wordroots-contact-icon" aria-hidden="true">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                                <input type="text" class="form-control wordroots-contact-input" id="contact_name" name="name" placeholder="Your full name" autocomplete="name" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label wordroots-contact-label" for="contact_phone">Phone number <span aria-hidden="true">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text wordroots-contact-icon" aria-hidden="true">
+                                    <i class="fas fa-phone"></i>
+                                </span>
+                                <input type="tel" class="form-control wordroots-contact-input" id="contact_phone" name="phone" placeholder="Your phone number" autocomplete="tel" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label wordroots-contact-label" for="contact_email">Email address <span>(optional)</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text wordroots-contact-icon" aria-hidden="true">
+                                    <i class="fas fa-envelope"></i>
+                                </span>
+                                <input type="email" class="form-control wordroots-contact-input" id="contact_email" name="email" placeholder="you@example.com" autocomplete="email">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label wordroots-contact-label" for="contact_grade">Child’s grade or age <span>(optional)</span></label>
+                            <select class="form-select wordroots-contact-select wordroots-native-select" id="contact_grade" name="grade">
+                                <option value="">Choose a grade or age</option>
+                                <option>Nursery (3-4 yrs)</option>
+                                <option>KG (4-5 yrs)</option>
+                                <option>Grade 1 (6 yrs)</option>
+                                <option>Grade 2 (7 yrs)</option>
+                                <option>Grade 3 (8 yrs)</option>
+                                <option>Grade 4 (9 yrs)</option>
+                                <option>Grade 5 (10 yrs)</option>
+                                <option>Grade 6+ (11+ yrs)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label wordroots-contact-label" for="contact_message">How can we help? <span>(optional)</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text wordroots-contact-icon align-items-start pt-2" aria-hidden="true">
+                                    <i class="fas fa-comment-dots"></i>
+                                </span>
+                                <textarea class="form-control wordroots-contact-input" id="contact_message" name="message" rows="3" placeholder="Tell us how we can help..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div id="contactErrorMsg" class="wordroots-contact-error" role="alert" hidden>
+                                <span id="contactErrorText">Something went wrong. Please try again.</span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 text-center">
+                            <button type="submit" id="contactSubmitBtn" class="wordroots-contact-submit">
+                                Send message <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const contactModal = document.getElementById("contactUsModal");
+const contactForm = document.getElementById("contactUsForm");
+const contactSuccess = document.getElementById("contactSuccessMsg");
+const contactError = document.getElementById("contactErrorMsg");
+const contactErrorText = document.getElementById("contactErrorText");
+const contactSubmit = document.getElementById("contactSubmitBtn");
+
+contactForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!(contactForm instanceof HTMLFormElement) ||
+        !(contactSubmit instanceof HTMLButtonElement) ||
+        !(contactSuccess instanceof HTMLElement) ||
+        !(contactError instanceof HTMLElement) ||
+        !(contactErrorText instanceof HTMLElement)) {
+        return;
+    }
+
+    contactSubmit.disabled = true;
+    contactSubmit.textContent = "Sending…";
+    contactError.hidden = true;
+
+    try {
+        const response = await fetch(contactForm.action, {
+            method: contactForm.method,
+            body: new FormData(contactForm),
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || `Contact request failed with status ${response.status}.`);
+        }
+
+        contactForm.hidden = true;
+        contactSuccess.hidden = false;
+    } catch (error) {
+        console.error("Contact form submission failed:", error);
+        contactErrorText.textContent = "We couldn’t send your message. Please try again or call us.";
+        contactError.hidden = false;
+    } finally {
+        if (contactSuccess.hidden) {
+            contactSubmit.disabled = false;
+            contactSubmit.innerHTML = 'Send message <span aria-hidden="true">→</span>';
+        }
+    }
+});
+
+contactModal?.addEventListener("hidden.bs.modal", () => {
+    if (!(contactForm instanceof HTMLFormElement) ||
+        !(contactSubmit instanceof HTMLButtonElement) ||
+        !(contactSuccess instanceof HTMLElement) ||
+        !(contactError instanceof HTMLElement)) {
+        return;
+    }
+
+    contactForm.reset();
+    contactForm.hidden = false;
+    contactSuccess.hidden = true;
+    contactError.hidden = true;
+    contactSubmit.disabled = false;
+    contactSubmit.innerHTML = 'Send message <span aria-hidden="true">→</span>';
+});
+</script>

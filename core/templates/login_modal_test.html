@@ -1,0 +1,107 @@
+
+<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+      <form method="post" action="{% url 'login' %}" class="modal-content" id="loginForm" style="border: none; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(105, 57, 87, 0.3);">
+        {% csrf_token %}
+
+        <!-- Header -->
+        <div class="modal-header border-0" style="background: linear-gradient(135deg, #693957 0%, #18C4BF 100%); padding: 25px 30px 50px; position: relative;">
+          <h5 class="modal-title" id="loginModalLabel" style="color: #ffffff; font-weight: 700; font-size: 22px; font-family: 'Poppins', sans-serif; position: relative; z-index: 2;">
+            <i class="fas fa-user-circle me-2"></i> Login
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="position: relative; z-index: 2; opacity: 1;"></button>
+          <!-- Curved white bottom -->
+          <div style="position: absolute; bottom: -1px; left: 0; right: 0; height: 28px; background: #ffffff; border-radius: 28px 28px 0 0;"></div>
+        </div>
+
+        <!-- Body -->
+        <div class="modal-body" style="padding: 10px 30px 15px; background: #ffffff;">
+
+          {% if form.errors %}
+            <div class="alert" style="border-radius: 10px; border: none; background: #fff0f0; color: #d9534f; font-size: 13px; padding: 10px 15px;">
+              <i class="fas fa-exclamation-circle me-2"></i> Invalid credentials. Please try again.
+            </div>
+          {% endif %}
+
+          <!-- Username -->
+          <div class="mb-3">
+            <label for="id_username" style="font-weight: 600; color: #693957; font-size: 14px; margin-bottom: 7px; display: block;">
+              <i class="fas fa-user me-1" style="color: #18C4BF;"></i> Username
+            </label>
+            <input type="text" name="username" autofocus required id="id_username"
+              class="form-control"
+              style="border: 2px solid #e8d5e8; border-radius: 12px; padding: 12px 16px; font-size: 15px; color: #333; background: #fafafa; transition: all 0.3s ease;">
+          </div>
+
+          <!-- Password -->
+          <div class="mb-3">
+            <label for="id_password" style="font-weight: 600; color: #693957; font-size: 14px; margin-bottom: 7px; display: block;">
+              <i class="fas fa-lock me-1" style="color: #18C4BF;"></i> Password
+            </label>
+            <input type="password" name="password" required id="id_password"
+              class="form-control"
+              style="border: 2px solid #e8d5e8; border-radius: 12px; padding: 12px 16px; font-size: 15px; color: #333; background: #fafafa; transition: all 0.3s ease;">
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="modal-footer border-0" style="padding: 5px 30px 25px; background: #ffffff; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn" data-bs-dismiss="modal"
+            style="background: #f0e8f0; border: none; color: #693957; font-weight: 600; padding: 12px 28px; border-radius: 10px; font-size: 14px; transition: all 0.3s ease;">
+            Close
+          </button>
+          <button type="submit" class="btn"
+            style="background: linear-gradient(135deg, #18C4BF 0%, #693957 100%); border: none; color: #ffffff; font-weight: 700; padding: 12px 35px; border-radius: 10px; font-size: 14px; letter-spacing: 0.3px; transition: all 0.3s ease;">
+            <i class="fas fa-sign-in-alt me-2"></i> Login
+          </button>
+        </div>
+
+      </form>
+    </div>
+</div>
+
+<script>
+  // Focus effect on inputs
+  document.querySelectorAll('#loginModal .form-control').forEach(function(input) {
+    input.addEventListener('focus', function() {
+      this.style.borderColor = '#18C4BF';
+      this.style.boxShadow = '0 0 0 4px rgba(24, 196, 191, 0.12)';
+      this.style.background = '#ffffff';
+    });
+    input.addEventListener('blur', function() {
+      this.style.borderColor = '#e8d5e8';
+      this.style.boxShadow = 'none';
+    });
+  });
+
+  // Hover effects on buttons
+  const closeBtn = document.querySelector('#loginModal .btn[data-bs-dismiss="modal"]');
+  const loginBtn = document.querySelector('#loginModal button[type="submit"]');
+
+  if (closeBtn) {
+    closeBtn.addEventListener('mouseover', function() { this.style.background = '#e0d0e0'; });
+    closeBtn.addEventListener('mouseout', function() { this.style.background = '#f0e8f0'; });
+  }
+  if (loginBtn) {
+    loginBtn.addEventListener('mouseover', function() {
+      this.style.transform = 'translateY(-2px)';
+      this.style.boxShadow = '0 8px 20px rgba(24, 196, 191, 0.4)';
+    });
+    loginBtn.addEventListener('mouseout', function() {
+      this.style.transform = 'translateY(0)';
+      this.style.boxShadow = 'none';
+    });
+  }
+
+  // Clear session on login
+  document.addEventListener('DOMContentLoaded', function() {
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', function() {
+        localStorage.removeItem('edify_session_start');
+        localStorage.removeItem('edify_modal_shown');
+      });
+    }
+  });
+</script>

@@ -1,0 +1,446 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Vowel Word List - {{ main_type|title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* --- General Section Styling --- */
+    .vowel-words-section {
+        margin-top: 0px; /* Adjust top margin to clear header */
+        padding: 80px 0; /* More vertical padding */
+        background-color: #f8f9fa; /* Light background for the section */
+    }
+
+    /* --- Main Title and Instructions --- */
+    .activity-main-title {
+        font-size: 3.5rem; /* Larger, more prominent title */
+        font-weight: 800; /* Extra bold */
+        color: #4a148c; /* Deep purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+    .activity-instruction {
+        font-size: 1.8rem;
+        color: #6a1b9a; /* Medium Purple */
+        font-weight: 600;
+        margin-bottom: 50px; /* Space before the table */
+    }
+
+    /* --- Vowel Table Styling --- */
+    .vowel-table-container {
+        margin-bottom: 60px; /* More space below the table */
+        border-radius: 1rem; /* More rounded corners for the container */
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08); /* Nicer shadow for the table container */
+        background-color: #ffffff; /* White background for the table area */
+    }
+
+    .vowel-table {
+        margin-bottom: 0 !important; /* Remove default table margin */
+    }
+
+    .vowel-table thead th {
+        background-color: #f0f4f8; /* Light blue-gray header background */
+        color: #37474f; /* Dark blue-grey text for header */
+        font-weight: 700;
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 2px solid #e0e0e0; /* Stronger bottom border */
+    }
+
+    .vowel-table tbody td {
+        padding: 0.85rem 1rem;
+        vertical-align: middle;
+        font-size: 1.05rem;
+        border-color: #e0e0e0; /* Lighter border for cells */
+    }
+
+    .vowel-table .fw-bold.vowel-column {
+        font-size: 1.2rem;
+        color: #673ab7; /* Deep purple for vowel letter */
+        background-color: #ede7f6; /* Very light purple background for vowel column */
+        font-weight: 900;
+        text-transform:lowercase
+    }
+
+    .vowel-table .play-btn {
+        background-color: #e1f5fe; /* Light blue background */
+        border-color: #2196f3; /* Blue border */
+        color: #2196f3; /* Blue icon */
+        border-radius: 50%;
+        width: 38px; /* Slightly larger button */
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        font-size: 1.1rem; /* Larger icon */
+        transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    .vowel-table .play-btn:hover {
+        background-color: #2196f3; /* Darker blue on hover */
+        color: #fff;
+        transform: scale(1.1);
+    }
+    .vowel-table .play-btn:active {
+        transform: scale(1.0);
+    }
+
+    /* --- Word Card Styling (Fill-in-the-vowel section) --- */
+    .word-card-grid {
+        margin-top: 60px; /* Space above the grid of cards */
+    }
+
+    .word-card {
+        border: none;
+        border-radius: 1.5rem; /* Even more pronounced rounded corners */
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden;
+        background-color: #fff;
+        display: flex; /* Flexbox for consistent height */
+        flex-direction: column;
+        justify-content: space-between; /* Push content apart */
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08); /* Nicer shadow */
+    }
+
+    .word-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.15);
+    }
+
+    .image-wrapper {
+        height: 200px; /* Increased height for images */
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e3f2fd; /* Light blue background for image area */
+        border-top-left-radius: 1.5rem; /* Match card radius */
+        border-top-right-radius: 1.5rem; /* Match card radius */
+        border-bottom: 1px solid #bbdefb; /* Subtle separator */
+    }
+
+    .image-wrapper img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+        padding: 1rem; /* More padding inside the image wrapper */
+    }
+
+    .card-body {
+        padding: 1.5rem; /* More padding in body */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .word-container {
+        font-size: 2.2rem; /* Even larger font size for the word */
+        font-weight: 700;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem; /* More space between letters */
+        line-height: 1; /* Prevent extra line height */
+    }
+
+    .vowel-input {
+        width: 50px; /* Wider input for better touch target */
+        height: 60px; /* Taller input */
+        text-align: center;
+        text-transform: uppercase;
+        font-size: 2.2rem; /* Larger text in input */
+        font-weight: 700;
+        border: 3px solid #90caf9; /* Softer blue border */
+        border-radius: 0.75rem; /* More rounded input fields */
+        transition: all 0.2s ease;
+        background-color: #fff;
+        color: #343a40;
+        caret-color: #2196f3; /* Blue cursor */
+    }
+
+    .vowel-input:focus {
+        outline: none;
+        border-color: #2196f3; /* Darker blue on focus */
+        box-shadow: 0 0 0 0.3rem rgba(33, 150, 243, 0.3); /* More prominent focus ring */
+    }
+
+    .consonant {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px; /* Consistent width with input */
+        height: 60px; /* Consistent height with input */
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: #546e7a; /* Darker grey for consonants */
+        background-color: #e0e0e0; /* Medium grey background for consonants */
+        border-radius: 0.75rem;
+    }
+
+    .vowel-input.correct {
+        border-color: #66bb6a !important; /* Brighter green border */
+        background-color: #e8f5e9 !important; /* Lighter green background */
+        color: #2e7d32 !important; /* Darker green text */
+        box-shadow: 0 0 0 0.3rem rgba(102, 187, 106, 0.3); /* Green shadow */
+    }
+
+    .vowel-input.incorrect {
+        border-color: #ef5350 !important; /* Brighter red border */
+        background-color: #ffebee !important; /* Lighter red background */
+        color: #c62828 !important; /* Darker red text */
+        animation: shake 0.4s; /* Slightly longer shake */
+        box-shadow: 0 0 0 0.3rem rgba(239, 83, 80, 0.3); /* Red shadow */
+    }
+
+    /* Message for no words */
+    .no-words-message {
+        font-size: 1.4rem;
+        color: #6c757d;
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #e9ecef;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        text-align: center;
+    }
+
+    /* --- Responsive Adjustments --- */
+    @media (max-width: 991.98px) {
+        .activity-main-title { font-size: 2.8rem; }
+        .activity-instruction { font-size: 1.5rem; margin-bottom: 40px; }
+        .vowel-table-container { margin-bottom: 50px; }
+        .vowel-table thead th, .vowel-table tbody td { padding: 0.8rem; font-size: 0.95rem; }
+        .vowel-table .fw-bold.vowel-column { font-size: 1.1rem; }
+        .vowel-table .play-btn { width: 35px; height: 35px; font-size: 1rem; }
+
+        .image-wrapper { height: 180px; }
+        .word-container { font-size: 1.8rem; gap: 0.6rem; }
+        .vowel-input, .consonant { width: 45px; height: 55px; font-size: 1.8rem; }
+    }
+
+    @media (max-width: 767.98px) {
+        .activity-main-title { font-size: 2.2rem; margin-bottom: 15px; }
+        .activity-instruction { font-size: 1.2rem; margin-bottom: 30px; }
+        .vowel-table-container { margin-bottom: 40px; }
+        .vowel-table thead th, .vowel-table tbody td { padding: 0.6rem; font-size: 0.85rem; }
+        .vowel-table .fw-bold.vowel-column { font-size: 1rem; }
+        .vowel-table .play-btn { width: 30px; height: 30px; font-size: 0.9rem; }
+        
+        .image-wrapper { height: 150px; }
+        .word-container { font-size: 1.5rem; gap: 0.5rem; }
+        .vowel-input, .consonant { width: 40px; height: 50px; font-size: 1.5rem; }
+        .col-sm-6 { margin-bottom: 30px; } /* More space between cards on small screens */
+    }
+
+    @media (max-width: 575.98px) {
+        .activity-main-title { font-size: 1.8rem; margin-bottom: 10px; }
+        .activity-instruction { font-size: 1rem; margin-bottom: 20px; }
+        .vowel-table-container { margin-bottom: 30px; }
+        .vowel-table thead th, .vowel-table tbody td { padding: 0.5rem; font-size: 0.75rem; }
+        .vowel-table .fw-bold.vowel-column { font-size: 0.9rem; }
+        .vowel-table .play-btn { width: 25px; height: 25px; font-size: 0.8rem; }
+
+        .image-wrapper { height: 120px; }
+        .word-container { font-size: 1.2rem; gap: 0.4rem; }
+        .vowel-input, .consonant { width: 35px; height: 45px; font-size: 1.2rem; }
+    }
+</style>
+
+<section class="program-details-section fix section-padding vowel-words-section">
+    <div class="container my-5">
+        <h1 class="activity-main-title text-center text-capitalize">{{ main_type }} Vowel Word List</h1>
+        <p class="activity-instruction text-center">Practice identifying and filling in the missing vowels!</p>
+
+        {% if grouped_words %}
+            <div class="vowel-table-container">
+                <div class="table-responsive">
+                    <table class="table table-bordered  vowel-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Vowel</th>
+                                <th colspan="10">Words</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for vowel, words in grouped_words.items %}
+                                <tr>
+                                    <td class="fw-bold text-primary vowel-column">{{ vowel|upper }}</td>
+                                    {% for word in words %}
+                                        <td>
+                                            <div style="
+                                                display: grid;
+                                                text-align: center;
+                                                justify-content: center;">
+                                                {{ word.word }}
+                                            {% if word.audio %}
+                                            <button class="btn btn-sm btn-info ms-2 play-btn" data-audio="{{ word.audio.url }}" aria-label="Play audio for {{ word.word }}">
+                                                🔊
+                                            </button>
+                                            {% endif %}
+                                            </div>
+                                        </td>
+                                    {% endfor %}
+                                    {# Fill remaining cells if less than 10 words for consistent table width #}
+                                    {% for _ in "x"|ljust:10|cut:"" %} {# Create a dummy loop for up to 10 cells #}
+                                        {% if forloop.counter0 >= words|length %}
+                                            <td></td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% else %}
+            <div class="no-words-message">
+                <p>No vowel words found for the <strong>{{ main_type|title }}</strong> category yet.</p>
+                <p>Please check back later or contact support.</p>
+            </div>
+        {% endif %}
+
+        <h2 class="activity-instruction text-center mt-5 mb-4">Fill in the Missing Vowels!</h2>
+
+        {% if vowels %} {# Assuming 'vowels' context variable holds main Vowel objects with related words #}
+            <div class="row g-4 justify-content-center">
+                {% for vowel_obj in vowels %}
+                    {% for word in vowel_obj.vowel_words.all %}
+                        <div class="col-xl-6 col-lg-6 col-md-6 col-sm-6 col-6  mb-4"> {# Added d-flex for consistent card height #}
+                            <div class="card h-100 word-card">
+                                {% if word.image %}
+                                    <div class="image-wrapper">
+                                        <img src="{{ word.image.url }}" alt="{{ word.word }}" class="img-fluid">
+                                    </div>
+                                {% else %}
+                                    <div class="image-wrapper">
+                                        <div class="no-image-placeholder">No image available</div>
+                                    </div>
+                                {% endif %}
+
+                                <div class="card-body">
+                                    <div class="word-container">
+                                        {% for letter in word.word %}
+                                            {% if letter|lower in 'aeiou' %}
+                                                <input
+                                                    type="text"
+                                                    class="vowel-input"
+                                                    maxlength="1"
+                                                    data-correct-letter="{{ letter|lower }}"
+                                                    data-word-id="{{ word.id }}" {# Add word ID for potential future use #}
+                                                    aria-label="Enter vowel for {{ word.word }}"
+                                                >
+                                            {% else %}
+                                                <span class="consonant">{{ letter|upper }}</span> {# Ensure consonant is uppercase #}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-words-message">
+                <p>No words available for the fill-in-the-vowels activity.</p>
+                <p>Please ensure words are linked to Vowel objects.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- Audio Playback ---
+        document.querySelectorAll('.play-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const audioUrl = this.dataset.audio;
+                if (audioUrl) {
+                    const audio = new Audio(audioUrl);
+                    audio.play().catch(e => console.error("Audio playback failed:", e));
+                }
+            });
+        });
+
+        // --- Vowel Input Logic ---
+        document.querySelectorAll('.vowel-input').forEach(input => {
+            // Focus on the first input on page load for convenience
+            if (input === document.querySelectorAll('.vowel-input')[0]) {
+                input.focus();
+            }
+
+            input.addEventListener('input', (e) => {
+                const targetInput = e.target;
+                let enteredValue = targetInput.value.toLowerCase();
+                const correctLetter = targetInput.dataset.correctLetter;
+
+                // Restrict input to a single character and only letters
+                if (enteredValue.length > 1) {
+                    enteredValue = enteredValue.charAt(0);
+                }
+                if (!enteredValue.match(/[a-z]/i)) { // Only allow letters
+                    targetInput.value = '';
+                    targetInput.classList.remove('correct', 'incorrect');
+                    return;
+                }
+                targetInput.value = enteredValue; // Update input value with potentially modified content
+
+                // Apply styling based on correctness
+                if (enteredValue === correctLetter) {
+                    targetInput.classList.add('correct');
+                    targetInput.classList.remove('incorrect');
+                    // Automatically move focus to the next vowel input
+                    focusNextVowelInput(targetInput);
+                } else if (enteredValue === '') {
+                    targetInput.classList.remove('correct', 'incorrect');
+                } else {
+                    targetInput.classList.add('incorrect');
+                    targetInput.classList.remove('correct');
+                }
+            });
+
+            // Handle Backspace for navigation and clearing
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && e.target.value === '') {
+                    focusPreviousVowelInput(e.target);
+                    // Prevent default Backspace behavior (e.g., navigating back in browser history)
+                    e.preventDefault();
+                } else if (e.key === 'ArrowRight') {
+                    focusNextVowelInput(e.target);
+                } else if (e.key === 'ArrowLeft') {
+                    focusPreviousVowelInput(e.target);
+                }
+            });
+        });
+
+        // Helper function to focus the next vowel input
+        function focusNextVowelInput(currentInput) {
+            const allInputs = Array.from(document.querySelectorAll('.vowel-input'));
+            const currentIndex = allInputs.indexOf(currentInput);
+            if (currentIndex > -1 && currentIndex < allInputs.length - 1) {
+                allInputs[currentIndex + 1].focus();
+            }
+        }
+
+        // Helper function to focus the previous vowel input
+        function focusPreviousVowelInput(currentInput) {
+            const allInputs = Array.from(document.querySelectorAll('.vowel-input'));
+            const currentIndex = allInputs.indexOf(currentInput);
+            if (currentIndex > 0) {
+                allInputs[currentIndex - 1].focus();
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ activity.title|learner_label }} - {{ category.name|learner_label }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+<style>
+  
+    h1.display-4 {
+        color: #007bff; /* Bright blue for the main title */
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        font-size: 2.8rem; /* Slightly larger heading */
+    }
+
+    /* Card styles for each picture activity */
+    .identify-picture-section .card {
+        border-radius: 1.25rem; /* More rounded corners for a softer look */
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        height: 100%; /* Ensures cards are same height */
+        background-color: #ffffff; /* Clean white card background */
+        border: none; /* No harsh borders */
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1); /* Softer, more pronounced shadow */
+    }
+
+    .identify-picture-section .card:hover {
+        transform: translateY(-8px); /* Lift more on hover */
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2); /* More intense shadow on hover */
+    }
+
+    /* Image styling */
+    .identify-picture-section img {
+        border-radius: 1rem; /* Rounded image corners */
+        object-fit: contain;
+        height: 220px;
+        width: 100%;
+        margin-bottom: 1.5rem; /* More space below image */
+        border: 4px solid #cee8f5; /* A subtle border around images */
+    }
+
+    /* Option (form-check) styling */
+    .form-check {
+        padding: 0.75rem 1.25rem; /* More padding for a bigger clickable area */
+        margin-bottom: 0.5rem; /* More space between options */
+        border-radius: 0.75rem; /* Rounded corners for each option */
+        transition: background-color 0.3s ease, transform 0.1s ease; /* Smooth transitions */
+        position: relative; /* For absolute positioning of icons */
+        font-size: 1.1rem; /* Slightly larger text */
+        font-weight: 500;
+        display: flex; /* Use flex to align radio, label, and icons */
+        align-items: center; /* Vertically center content */
+        background-color: #f0f8ff; /* Light, inviting blue for unselected options */
+        border: 1px solid #cceeff; /* Gentle border */
+        color: #333; /* Default text color */
+        cursor: pointer; /* Indicate clickable */
+    }
+
+    /* Hover effect for unselected options */
+    .form-check:not(.correct):not(.incorrect):hover {
+        background-color: #e0f2ff; /* Lighter blue on hover */
+        transform: translateY(-2px); /* Slight lift on hover */
+    }
+
+    /* Radio button specific styling */
+    .form-check-input {
+        margin-right: 0.75rem; /* Space between radio and text */
+        flex-shrink: 0; /* Prevent input from shrinking */
+        width: 1.25rem; /* Larger radio button */
+        height: 1.25rem;
+        cursor: pointer;
+    }
+
+    /* Hide default radio circle and style custom one (optional, for more custom look) */
+    .form-check-input[type="radio"] {
+        appearance: none; /* Hide default browser styling */
+        -webkit-appearance: none;
+        background-color: #fff;
+        border: 2px solid #a0d9f5; /* Light blue border */
+        border-radius: 50%;
+        transition: all 0.2s ease;
+    }
+    .form-check-input[type="radio"]:checked {
+        background-color: #007bff; /* Blue when checked */
+        border-color: #007bff;
+    }
+    .form-check-input[type="radio"]:checked::before {
+        content: '';
+        display: block;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin: 0.17rem; /* Center the dot */
+        border-radius: 50%;
+        background-color: #fff; /* White inner dot */
+    }
+
+    /* Feedback icons (checkmark/cross) */
+    .feedback-icon {
+        position: absolute;
+        right: 1.25rem; /* Position to the right */
+        font-size: 1.5rem; /* Large icons */
+        opacity: 0; /* Hidden by default */
+        transition: opacity 0.3s ease;
+        font-weight: bold; /* Make them stand out */
+        line-height: 1; /* Adjust vertical alignment */
+    }
+
+    .check-icon {
+        color: #28a745; /* Green for correct */
+    }
+
+    .cross-icon {
+        color: #dc3545; /* Red for incorrect */
+    }
+
+    /* Correct option styles */
+    .form-check.correct {
+        background-color: #e6ffe6; /* Very light green background */
+        border-color: #8ce196; /* Green border */
+        box-shadow: 0 0 10px rgba(40, 167, 69, 0.2); /* Green glow */
+        color: #1a6d2f; /* Darker green text */
+    }
+    .form-check.correct .form-check-label {
+        color: #1a6d2f !important; /* Ensure label text is dark green */
+    }
+
+    /* Incorrect option styles */
+    .form-check.incorrect {
+        background-color: #ffe6e6; /* Very light red background */
+        border-color: #ff9999; /* Red border */
+        box-shadow: 0 0 10px rgba(220, 53, 69, 0.2); /* Red glow */
+        color: #8c2a30; /* Darker red text */
+    }
+    .form-check.incorrect .form-check-label {
+        color: #8c2a30 !important; /* Ensure label text is dark red */
+    }
+
+    /* Disable styling for radio inputs when their parent .form-check is .correct or .incorrect */
+    .form-check.correct .form-check-input[type="radio"],
+    .form-check.incorrect .form-check-input[type="radio"] {
+        cursor: default; /* Change cursor back to default */
+        background-color: #eee; /* Grey out the radio button */
+        border-color: #ccc;
+    }
+    .form-check.correct .form-check-input[type="radio"]:checked,
+    .form-check.incorrect .form-check-input[type="radio"]:checked {
+        background-color: #a0d9f5; /* Greyed out blue dot */
+        border-color: #a0d9f5;
+    }
+    .form-check.correct .form-check-input[type="radio"]:checked::before,
+    .form-check.incorrect .form-check-input[type="radio"]:checked::before {
+        background-color: #fff; /* Still white dot */
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        h1.display-4 {
+            font-size: 2.2rem;
+            margin-bottom: 3rem !important;
+        }
+        .identify-picture-section img {
+            height: 180px;
+        }
+        .form-check {
+            padding: 0.6rem 1rem;
+            font-size: 1rem;
+        }
+        .form-check-input {
+            width: 1.1rem;
+            height: 1.1rem;
+            margin-right: 0.5rem;
+        }
+        .feedback-icon {
+            right: 0.8rem;
+            font-size: 1.3rem;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-4">
+        <h1 class="display-4 fw-bold text-center mb-5">{{ activity.title|learner_label }} - {{ category.name|learner_label }}</h1>
+        <div class="row g-4">
+            {% for picture in pictures %}
+            <div class="col-md-4 identify-picture-section" data-picture-id="{{ picture.id }}">
+                <div class="card p-3 shadow-sm cursor-pointer">
+
+                    {% if picture.image %}
+                    <img src="{{ picture.image.url }}" alt="{{ picture.activity.title|learner_label }}" class="img-fluid rounded" />
+                    {% else %}
+                    <p class="text-center text-muted">No image available</p>
+                    {% endif %}
+
+                    <div class="d-flex flex-column gap-2 mt-auto"> {% for option in picture.options.all %}
+                        <div class="form-check">
+                            <input
+                                class="form-check-input option-radio"
+                                type="radio"
+                                name="options-{{ picture.id }}"
+                                id="option-{{ option.id }}"
+                                value="{{ option.option_text }}"
+                                data-is-correct="{% if option.is_correct %}true{% else %}false{% endif %}"
+                            />
+                            <label class="form-check-label" for="option-{{ option.id }}">
+    {{ option.option_text }}
+    <span class="feedback-icon check-icon">✓</span>
+    <span class="feedback-icon cross-icon">✗</span>
+</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% if not pictures %}
+        <p class="text-center text-muted mt-4">No pictures available for this activity.</p>
+        {% endif %}
+    </div>
+</section>
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('.option-radio').on('change', function () {
+            const $selectedRadio = $(this);
+            const isCorrect = $selectedRadio.attr('data-is-correct') === 'true';
+            const $pictureSection = $selectedRadio.closest('.identify-picture-section');
+            const $radiosInPicture = $pictureSection.find('.option-radio');
+
+            // Disable all radios for this picture
+            $radiosInPicture.prop('disabled', true);
+
+            // Apply feedback to the selected option
+            const $selectedFormCheck = $selectedRadio.closest('.form-check');
+            const $selectedLabel = $selectedFormCheck.find('.form-check-label');
+
+            if (isCorrect) {
+                $selectedFormCheck.addClass('correct').removeClass('incorrect');
+                $selectedLabel.find('.check-icon').css('opacity', 1); // Show checkmark
+            } else {
+                $selectedFormCheck.addClass('incorrect').removeClass('correct');
+                $selectedLabel.find('.cross-icon').css('opacity', 1); // Show cross
+
+                // If incorrect, find and highlight the correct option
+                const $correctOptionFormCheck = $pictureSection.find('.option-radio[data-is-correct="true"]').closest('.form-check');
+                $correctOptionFormCheck.addClass('correct');
+                $correctOptionFormCheck.find('.check-icon').css('opacity', 1); // Show checkmark on correct option
+            }
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,43 @@
+<div class="modal fade auth-modal" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered auth-modal-dialog">
+    <form method="post" action="{% url 'login' %}" class="modal-content auth-modal-content" id="loginForm">
+      {% csrf_token %}
+      <div class="auth-modal-header">
+        <span class="auth-modal-icon" aria-hidden="true">🔐</span>
+        <button type="button" class="auth-modal-close" data-bs-dismiss="modal" aria-label="Close">×</button>
+      </div>
+      <div class="auth-modal-body">
+        <span class="auth-modal-eyebrow">Your learning space</span>
+        <h2 id="loginModalLabel">Welcome back!</h2>
+        <p>Sign in with the username and password from your learning centre.</p>
+        {% if form.errors %}
+        <div class="auth-modal-error" role="alert">Those details didn’t match. Please try again.</div>
+        {% endif %}
+        <div class="auth-modal-field">
+          <label for="id_username">Username</label>
+          <input type="text" name="username" autocomplete="username" autocapitalize="none" autofocus required id="id_username">
+        </div>
+        <div class="auth-modal-field">
+          <label for="id_password">Password</label>
+          <input type="password" name="password" autocomplete="current-password" required id="id_password">
+        </div>
+      </div>
+      <div class="auth-modal-footer">
+        <button type="submit" class="auth-modal-submit">Log in <span aria-hidden="true">→</span></button>
+        <a href="{% url 'login' %}">Open the full login page</a>
+      </div>
+    </form>
+  </div>
+</div>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) {
+        loginForm.addEventListener('submit', function() {
+          localStorage.removeItem('edify_session_start');
+          localStorage.removeItem('edify_modal_shown');
+        });
+      }
+    });
+  </script>

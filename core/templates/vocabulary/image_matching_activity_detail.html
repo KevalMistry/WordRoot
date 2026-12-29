@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ image_matching_activity.title|learner_label }} - {{ category.name|learner_label }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+
+<style>
+
+    h1.display-4 {
+        color: #007bff; /* Bright blue for the main title */
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        font-size: 2.8rem;
+        margin-bottom: 3rem; /* More space below title */
+    }
+
+    h3.h4 {
+        color: #ff9800; /* Orange for subheadings */
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Image Container Styles */
+    .image-container {
+        position: relative;
+        height: 180px; /* Slightly taller for better image display */
+        border: 4px solid #a8dadc; /* Light blue border - inviting */
+        border-radius: 15px; /* More rounded corners */
+        background-color: #ffffff; /* White background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        overflow: hidden; /* Hide overflow for rounded corners */
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); /* Soft shadow */
+        transition: all 0.2s ease-in-out; /* Smooth transitions for effects */
+    }
+
+    .image-container img {
+        max-height: 140px; /* Max height for images within container */
+        max-width: 90%; /* Ensure images don't stretch too wide */
+        object-fit: contain;
+        display: block; /* Remove extra space below img */
+        transition: transform 0.2s ease-in-out;
+    }
+
+    /* Hover Effect */
+    .image-container:not(.selected):not(.matched):hover {
+        border-color: #4dc4f5; /* Brighter blue on hover */
+        transform: translateY(-5px); /* Lift effect */
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12); /* Enhanced shadow */
+    }
+
+    /* Selected State */
+    .image-container.selected {
+        border-color: #2196f3; /* Bright blue for selected */
+        background-color: #e3f2fd; /* Light blue background */
+        transform: scale(1.02); /* Slightly grow on selection */
+        box-shadow: 0 0 0 5px rgba(33, 150, 243, 0.3); /* Glowing effect */
+    }
+
+    /* Matched State */
+    .image-container.matched {
+        opacity: 0.6; /* Slightly fade out matched items */
+        pointer-events: none; /* Disable clicks on matched items */
+        border-color: #8ce196; /* Light green border for matched */
+        background-color: #d4edda; /* Light green background */
+        animation: matchedPop 0.3s ease-out; /* Pop animation on match */
+        box-shadow: 0 0 15px rgba(76, 175, 80, 0.5); /* Green glow */
+    }
+
+    @keyframes matchedPop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    /* Incorrect Match Feedback */
+    .image-container.incorrect-match {
+        border-color: #ef5350; /* Red border for incorrect */
+        background-color: #ffebee; /* Light red background */
+        animation: shake 0.5s; /* Shake animation */
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    /* Matched Pairs List Styling */
+    .matched-pairs {
+        background-color: #ffffff; /* White background for list */
+        border-radius: 1rem;
+        padding: 20px 30px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+        border: 2px solid #ffcc66; /* Yellow-orange border */
+    }
+
+    .matched-pairs ul {
+        display: flex;
+        flex-wrap: wrap; /* Allow pairs to wrap */
+        justify-content: center; /* Center the pairs */
+        gap: 20px; /* Space between each matched pair item */
+    }
+
+    .matched-pairs li {
+        font-size: 1.3rem; /* Larger font size for matched words */
+        font-weight: bold;
+        color: #4CAF50; /* Green text for matched words */
+        background-color: #e8f5e9; /* Light green background for list item */
+        border: 2px dashed #8ce196; /* Dashed green border */
+        border-radius: 10px;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px; /* Space between images and text */
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .matched-pairs img {
+        max-height: 60px; /* Larger thumbnails in the matched list */
+        width: auto;
+        object-fit: contain;
+        border-radius: 8px; /* Rounded corners for thumbnails */
+        border: 1px solid #c8e6c9; /* Subtle border */
+    }
+
+    .matched-pairs li span {
+        color: #2e7d32; /* Darker green for the combined word text */
+    }
+
+    /* All Matched Message */
+    .all-matched-message {
+        font-size: 2.2rem; /* Big and bold message */
+        font-weight: bold;
+        color: #28a745; /* Vibrant green */
+        text-align: center;
+        margin-top: 3rem;
+        padding: 20px;
+        background-color: #d4edda; /* Light green background */
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3); /* Green glow effect */
+        animation: celebrate 1s ease-out forwards; /* Celebration animation */
+    }
+
+    @keyframes celebrate {
+        0% { transform: scale(0.8); opacity: 0; }
+        50% { transform: scale(1.1); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .image-container {
+            height: 150px;
+        }
+        .image-container img {
+            max-height: 110px;
+        }
+        h3.h4 {
+            font-size: 1.6rem;
+        }
+        .matched-pairs li {
+            font-size: 1.1rem;
+            padding: 8px 15px;
+            gap: 10px;
+        }
+        .matched-pairs img {
+            max-height: 45px;
+        }
+        .all-matched-message {
+            font-size: 1.8rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .image-container {
+            height: 120px;
+            border-radius: 10px;
+        }
+        .image-container img {
+            max-height: 90px;
+        }
+        h1.display-4 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+        }
+        .matched-pairs ul {
+            gap: 15px;
+        }
+        .matched-pairs li {
+            flex-direction: column; /* Stack image and text vertically */
+            gap: 5px;
+            font-size: 1rem;
+            padding: 5px 10px;
+        }
+        .matched-pairs img {
+            max-height: 40px;
+        }
+    }
+</style>
+
+<div class="container p-4 program-details-section section-padding" > {# Added class for consistent background/padding #}
+    <h1 class="display-4 fw-bold text-center mb-5">{{ image_matching_activity.title|learner_label }} - {{ category.name|learner_label }}</h1>
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-6">
+            <h3 class="h4 fw-semibold text-center mb-3">Compound Noun Part 1</h3>
+            {% for pair in image_word_pairs.all|shuffle %}
+                <div 
+                    class="image-container mb-3" 
+                    data-pair-id="{{ pair.id }}" 
+                    data-image-type="1" 
+                    data-word="{{ pair.word_1 }}"
+                    data-image-url="{{ pair.image_1.url }}"
+                >
+                    {% if pair.image_1 %}
+                        <img src="{{ pair.image_1.url }}" alt="{{ pair.word_1 }}">
+                    {% else %}
+                        <p class="text-muted">No image</p> {# Fallback for missing image #}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="col-md-6 col-6">
+            <h3 class="h4 fw-semibold text-center mb-3">Compound Noun Part 2</h3>
+            {% for pair in image_word_pairs.all|shuffle %}
+                <div 
+                    class="image-container mb-3" 
+                    data-pair-id="{{ pair.id }}" 
+                    data-image-type="2" 
+                    data-word="{{ pair.word_2 }}"
+                    data-image-url="{{ pair.image_2.url }}"
+                >
+                    {% if pair.image_2 %}
+                        <img src="{{ pair.image_2.url }}" alt="{{ pair.word_2 }}">
+                    {% else %}
+                        <p class="text-muted">No image</p> {# Fallback for missing image #}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="matched-pairs mt-4">
+        <h3 class="h4 fw-semibold text-center mb-3">Matched Compound Nouns</h3>
+        <ul class="list-unstyled text-center"></ul>
+    </div>
+    {% if not image_word_pairs %}
+        <p class="text-center text-muted mt-4">No image-word pairs available for this activity.</p>
+    {% endif %}
+</div>
+
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script>
+    $(document).ready(function() {
+        let selectedImages = [];
+        let matchedPairsCount = 0;
+        const totalPairs = {{ image_word_pairs.count }};
+        const matchedPairsList = $('.matched-pairs ul');
+
+        // Function to reset selection after a delay
+        function resetSelection() {
+            selectedImages.forEach(img => {
+                img.removeClass('selected incorrect-match');
+            });
+            selectedImages = [];
+        }
+
+        $('.image-container').on('click', function() {
+            const $this = $(this);
+
+            // Prevent clicking if already matched or if two are already selected
+            if ($this.hasClass('matched') || selectedImages.length === 2) {
+                return;
+            }
+
+            // Prevent selecting the same image twice
+            if ($this.hasClass('selected')) {
+                // If the user clicks an already selected image, unselect it
+                $this.removeClass('selected');
+                selectedImages = selectedImages.filter(item => item[0] !== $this[0]);
+                return;
+            }
+
+            // Select the image
+            $this.addClass('selected');
+            selectedImages.push($this);
+
+            if (selectedImages.length === 2) {
+                const [firstSelected, secondSelected] = selectedImages;
+
+                const firstPairId = firstSelected.data('pair-id');
+                const secondPairId = secondSelected.data('pair-id');
+                const firstType = firstSelected.data('image-type');
+                const secondType = secondSelected.data('image-type');
+
+                // Check for a match: same pair ID, different types (one from column 1, one from column 2)
+                if (firstPairId === secondPairId && firstType !== secondType) {
+                    firstSelected.addClass('matched');
+                    secondSelected.addClass('matched');
+
+                    const word1 = firstSelected.data('word');
+                    const word2 = secondSelected.data('word');
+                    const image1_url = firstSelected.data('image-url');
+                    const image2_url = secondSelected.data('image-url');
+
+                    // Append the matched pair to the list
+                    matchedPairsList.append(
+                        `<li>
+                            <img src="${image1_url}" alt="${word1}">
+                            +
+                            <img src="${image2_url}" alt="${word2}">
+                            <span>${word1} + ${word2}</span>
+                        </li>`
+                    );
+
+                    matchedPairsCount++;
+
+                    // Check if all pairs are matched
+                    if (matchedPairsCount === totalPairs) {
+                        $('<p class="all-matched-message">🎉 Congratulations! All Compound Nouns Matched! 🎉</p>').insertAfter('.matched-pairs');
+                    }
+
+                    // Reset selection immediately after a successful match
+                    selectedImages = [];
+
+                } else {
+                    // Not a match: temporarily highlight incorrect and then reset
+                    firstSelected.addClass('incorrect-match');
+                    secondSelected.addClass('incorrect-match');
+                    setTimeout(resetSelection, 1000); // Reset after 1 second
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

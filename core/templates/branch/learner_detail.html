@@ -1,0 +1,122 @@
+{% extends "branch/base.html" %}
+{% block title %}{{ learner.username }} | Branch Dashboard{% endblock %}
+{% block page_title %}Learner: {{ learner.username }}{% endblock %}
+{% block page_subtitle %}Read-only progress view and account details for this branch learner.{% endblock %}
+
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
+  <a class="wr-btn wr-btn-outline" href="{% url 'branch_learner_list' %}">Back to learners</a>
+  <a class="wr-btn wr-btn-primary" href="{% url 'branch_learner_edit' learner.pk %}">Edit learner</a>
+</div>
+
+<div class="wr-grid">
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Account details</h2>
+        <p>Basic learner information (managed by branch admin).</p>
+      </div>
+      {% if learner.is_active %}
+        <span class="wr-pill wr-pill-green">Active</span>
+      {% else %}
+        <span class="wr-pill wr-pill-gray">Inactive</span>
+      {% endif %}
+    </div>
+    <div class="wr-kv">
+      <div class="k">Username</div><div class="v">{{ learner.username }}</div>
+      <div class="k">Full name</div><div class="v">{{ learner.get_full_name|default:"—" }}</div>
+      <div class="k">Email</div><div class="v">{{ learner.email|default:"—" }}</div>
+      <div class="k">Branch</div><div class="v">{{ learner.branch.name|default:"—" }}</div>
+      <div class="k">Content group</div><div class="v">{% if learner.content_group %}{{ learner.content_group.name }}{% else %}<span class="wr-muted">Not assigned</span>{% endif %}</div>
+      <div class="k">Last login</div><div class="v">{% if learner.last_login %}{{ learner.last_login|date:"M d, Y H:i" }}{% else %}<span class="wr-muted">Never</span>{% endif %}</div>
+      <div class="k">Date joined</div><div class="v">{{ learner.date_joined|date:"M d, Y H:i" }}</div>
+    </div>
+  </section>
+
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Summary</h2>
+        <p>Progress and score totals.</p>
+      </div>
+    </div>
+    <div class="wr-stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0;">
+      <div class="wr-card wr-stat" style="box-shadow:none;">
+        <div class="label">Saved activities</div>
+        <div class="value" style="font-size:34px;">{{ progress_items|length }}</div>
+        <div class="note">Showing latest 100 records.</div>
+      </div>
+      <div class="wr-card wr-stat" style="box-shadow:none;">
+        <div class="label">Scorecards</div>
+        <div class="value" style="font-size:34px;">{{ scorecards|length }}</div>
+        <div class="note">Showing latest 100 records.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wr-grid" style="margin-top:20px;">
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Saved progress</h2>
+        <p>Activities the learner saved to their trail (read-only).</p>
+      </div>
+    </div>
+    {% if progress_items %}
+      <div style="overflow:auto;">
+        <table class="wr-table">
+          <thead><tr><th>Activity path</th><th>First saved</th><th>Last saved</th></tr></thead>
+          <tbody>
+            {% for item in progress_items %}
+            <tr>
+              <td><span class="wr-muted">{{ item.activity_path }}</span></td>
+              <td>{{ item.first_completed_at|date:"M d, Y H:i" }}</td>
+              <td>{{ item.last_completed_at|date:"M d, Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="wr-empty">No saved progress yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="wr-card wr-panel">
+    <div class="wr-panel-head">
+      <div>
+        <h2>Scores</h2>
+        <p>Quiz/score submissions (read-only).</p>
+      </div>
+    </div>
+    {% if scorecards %}
+      <div style="overflow:auto;">
+        <table class="wr-table">
+          <thead><tr><th>Activity</th><th>Score</th><th>Completed</th></tr></thead>
+          <tbody>
+            {% for score in scorecards %}
+            <tr>
+              <td>
+                <div style="font-weight:700;">{{ score.content_type.model }}</div>
+                <div class="wr-muted" style="font-size:12px;">ID: {{ score.object_id }}</div>
+              </td>
+              <td>
+                {% if score.is_passing %}
+                  <span class="wr-pill wr-pill-green">{{ score.score_percentage }}% ({{ score.correct_answers }}/{{ score.total_questions }})</span>
+                {% else %}
+                  <span class="wr-pill wr-pill-orange">{{ score.score_percentage }}% ({{ score.correct_answers }}/{{ score.total_questions }})</span>
+                {% endif %}
+              </td>
+              <td>{{ score.completed_at|date:"M d, Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="wr-empty">No scorecards yet.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

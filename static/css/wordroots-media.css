@@ -1,0 +1,357 @@
+/* WordRoots media sections — video courses & blog stories
+   Uses the same design tokens as wordroots-demo.css. */
+
+.wordroots-home-media {
+  position: relative;
+  padding-block: 66px;
+  scroll-margin-top: 92px;
+}
+
+#video-courses {
+  background: linear-gradient(180deg, #fff7ef 0%, var(--cream) 100%);
+  border-top: 1px solid #f2e7da;
+  border-bottom: 1px solid #f2e7da;
+}
+
+#blogs {
+  background: var(--cream);
+}
+
+.wordroots-home-media .section-heading {
+  margin-bottom: 30px;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.wordroots-home-media .section-heading h2 {
+  margin: 12px 0 0;
+}
+
+.section-sub {
+  margin: 11px 0 0;
+  color: #78878e;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.media-heading-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid #eee2d6;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(48, 62, 70, .06);
+  color: #526774;
+  font-size: 12px;
+  font-weight: 900;
+  transform: rotate(-2deg);
+}
+.media-heading-note img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.wr-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.wordroots-video-card,
+.wordroots-blog-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 12px 30px rgba(48, 62, 70, .06);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.wordroots-video-card:hover,
+.wordroots-blog-card:hover {
+  transform: translateY(-4px);
+  border-color: #e8d2e4;
+  box-shadow: var(--shadow);
+}
+
+.wordroots-video-media,
+.wordroots-blog-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f8f1e8;
+}
+.wordroots-blog-media { aspect-ratio: 16 / 10; }
+
+.wordroots-video-media video,
+.wordroots-video-media iframe,
+.wordroots-video-media > img,
+.wordroots-blog-media > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  object-fit: cover;
+}
+.wordroots-video-embed { width: 100%; height: 100%; }
+
+.wordroots-video-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #fff4e7 0%, #f9eaf7 100%);
+  color: #7e7482;
+  font-size: 13px;
+  font-weight: 900;
+}
+.wordroots-video-placeholder img { width: 72px; height: 72px; object-fit: contain; }
+
+.wordroots-video-card-body,
+.wordroots-blog-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 21px 22px;
+}
+
+.wordroots-video-meta,
+.wordroots-blog-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 11px;
+}
+
+.wordroots-video-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #f8e8f7;
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .03em;
+}
+.wordroots-video-date,
+.wordroots-blog-meta {
+  color: #8d949c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.wordroots-blog-meta span,
+.wordroots-blog-meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wordroots-blog-meta i { color: var(--orange-deep); }
+
+.wordroots-video-card-body h3,
+.wordroots-blog-card-body h3 {
+  margin: 0 0 9px;
+  color: #304957;
+  font-family: var(--heading);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.22;
+}
+.wordroots-video-card-body p,
+.wordroots-blog-card-body p {
+  margin: 0;
+  color: #75838b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.wordroots-blog-card-body p { margin-bottom: 16px; }
+.wordroots-blog-card-body .blog-read-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 900;
+}
+.wordroots-blog-card-body .blog-read-more:hover { color: var(--orange-deep); }
+.wordroots-blog-card-body .blog-read-more i { font-size: 14px; }
+
+.wordroots-home-empty {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  border: 1px dashed #e6d6e4;
+  border-radius: 20px;
+  background: #fffaf8;
+}
+.wordroots-home-empty img {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+.wordroots-home-empty h3 {
+  margin: 0 0 4px;
+  color: #304957;
+  font-family: var(--heading);
+  font-size: 22px;
+  font-weight: 800;
+}
+.wordroots-home-empty p {
+  margin: 0;
+  color: #75838b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Standalone legacy media pages (kept consistent with homepage) */
+.wordroots-video-page,
+.wordroots-blog-page {
+  padding-top: 28px;
+  padding-bottom: 72px;
+}
+.wordroots-video-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, .8fr);
+  align-items: center;
+  gap: 26px;
+  margin-bottom: 34px;
+  padding: 34px;
+  border: 1px solid #f0e5d8;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #fff5e9 0%, #fbf3f9 58%, #eaf5e9 100%);
+  box-shadow: 0 12px 32px rgba(48, 62, 70, .05);
+}
+.wordroots-video-hero h1 {
+  margin: 10px 0 12px;
+  color: #304957;
+  font-family: var(--heading);
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.1;
+}
+.wordroots-video-hero p {
+  margin: 0;
+  color: #6b7b84;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.wordroots-video-hero-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: #526774;
+  font-size: 12px;
+  font-weight: 800;
+}
+.wordroots-video-hero-note img { width: 40px; height: 40px; object-fit: contain; }
+.wordroots-video-hero-note strong { color: var(--brand); }
+.wordroots-video-hero-art {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+.wordroots-video-hero-badge {
+  display: inline-flex;
+  padding: 12px 18px;
+  border: 1px solid #f0dfe9;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 10px 22px rgba(104, 56, 88, .08);
+  font-family: var(--heading);
+  font-size: 18px;
+  font-weight: 800;
+  transform: rotate(-3deg);
+}
+.wordroots-video-hero-badge.alt {
+  background: #fff7ec;
+  color: #b76a2b;
+  border-color: #f3dfc6;
+  transform: rotate(3deg);
+}
+.wordroots-blog-page .news-card-items,
+.wordroots-blog-detail .news-card-items {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(48, 62, 70, .06);
+}
+.wordroots-blog-page .news-card-items .news-image img,
+.wordroots-blog-detail .news-card-items .news-image img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.wordroots-blog-page .news-card-items .news-content,
+.wordroots-blog-detail .news-card-items .news-content {
+  padding: 20px 22px 24px;
+}
+.wordroots-blog-page .news-card-items .news-content ul,
+.wordroots-blog-detail .news-card-items .news-content ul {
+  gap: 20px;
+  margin-bottom: 12px;
+  color: #8d949c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.wordroots-blog-page .news-card-items .news-content ul li i,
+.wordroots-blog-detail .news-card-items .news-content ul li i { color: var(--orange-deep); }
+.wordroots-blog-page .news-card-items .news-content h3,
+.wordroots-blog-detail .news-card-items .news-content h3 {
+  margin-bottom: 10px;
+  font-family: var(--heading);
+  font-size: 22px;
+  font-weight: 800;
+}
+.wordroots-blog-detail .news-card-items .news-content p {
+  color: #647680;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.wordroots-blog-page .theme-btn-2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 900;
+}
+.wordroots-blog-page .theme-btn-2:hover { color: var(--orange-deep); }
+.wordroots-blog-page .theme-btn { border-radius: 12px; background: var(--orange); }
+
+@media (max-width: 991px) {
+  .wr-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wordroots-video-hero { grid-template-columns: 1fr; }
+  .wordroots-video-hero-art { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .wordroots-home-media { padding-block: 48px; }
+  .wordroots-home-media .section-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .media-heading-note { transform: none; }
+  .wr-media-grid { grid-template-columns: 1fr; gap: 16px; }
+  .wordroots-home-empty { flex-direction: column; align-items: flex-start; }
+  .wordroots-video-hero { padding: 24px; }
+}

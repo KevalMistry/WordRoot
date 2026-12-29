@@ -1,0 +1,491 @@
+{% extends 'base.html' %}
+{% block title %}Blend List{% endblock %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="text-center mb-5 activity-main-title">Drag & Drop Blends</h1>
+        <p class="text-center lead mb-5 activity-description">Match the words to their correct blend sound categories. Listen carefully!</p>
+
+        <div class="program-details-wrapper">
+            <div class="row g-4 justify-content-center">
+                {% for item in blend_data %}
+                <div class="col-12 mb-5">
+                    <div class="card shadow-lg border-0 activity-card" data-activity-id="{{ item.blend_for.id }}">
+                        <div class="card-body p-4 p-md-5">
+                            <h3 class="text-center mb-5 blend-category-title">
+                                {% if 'blend' in item.blend_for.name|lower %}{{ item.blend_for.name|title }}{% else %}{{ item.blend_for.name|title }} Blends{% endif %}
+                            </h3>
+                            <div class="row align-items-stretch"> {# align-items-stretch for equal height columns #}
+                                <div class="col-md-6 d-flex flex-column mb-4 mb-md-0">
+                                    <div class="drag-source-container p-4 bg-light rounded shadow-sm flex-grow-1">
+                                        <h5 class="mb-4 text-center section-title">Drag These Words:</h5>
+                                        <div class="words-container d-flex flex-wrap justify-content-center gap-3" id="words-container-{{ item.blend_for.id }}">
+                                            {% for word in item.words|shuffle %}
+                                            <div class="draggable-item" draggable="true" id="word-{{ word.id }}" data-word-id="{{ word.id }}" data-word-text="{{ word.word|lower }}">
+                                                <strong class="draggable-text">{{ word.word }}</strong>
+                                                {% if word.image %}
+                                                <div class="mt-2">
+                                                    <img src="{{ word.image.url }}" alt="{{ word.word }}" class="img-fluid rounded draggable-image">
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 d-flex flex-column">
+                                    <div class="drop-target-container p-4 bg-white rounded shadow-sm flex-grow-1">
+                                        <h5 class="mb-4 text-center section-title">Drop Here:</h5>
+                                        <div class="drop-boxes-wrapper d-flex flex-wrap justify-content-center gap-3" id="drop-boxes-wrapper-{{ item.blend_for.id }}">
+                                            {% for word in item.words %}
+                                            <div class="drop-box" data-correct-word-id="{{ word.id }}" data-full-word-text="{{ word.word|lower }}">
+                                                <button onclick="playAudio('{{ word.audio.url }}', this)" class="btn btn-sm btn-outline-primary play-sound-btn mb-2">
+                                                    🔊 Play
+                                                </button>
+                                                <span class="dropped-word-display fw-bold text-secondary"></span>
+                                                <div class="feedback-icon"></div> {# For checkmark/X #}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="activity-feedback-message text-center mt-4" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center text-muted">
+                    <p>No blend activities found. Please add some activities!</p>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="overall-completion-message text-center mt-5" style="display: none;"></div>
+        </div>
+    </div>
+</section>
+
+<style>
+    /* General Styling */
+    .activity-main-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #4a148c; /* Darker purple */
+        text-shadow: 3px 3px 7px rgba(0, 0, 0, 0.15);
+    }
+    .activity-description {
+        font-size: 1.3rem;
+        color: #6a1b9a; /* Medium purple */
+    }
+
+    /* Activity Card */
+    .activity-card {
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        transition: transform 0.3s ease;
+    }
+    .activity-card:hover {
+        transform: translateY(-5px);
+    }
+
+    /* Blend Category Title */
+    .blend-category-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #6a1b9a; /* Medium purple */
+        letter-spacing: 1px;
+    }
+
+    /* Section Titles (Drag/Drop) */
+    .section-title {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #880e4f; /* Dark pink */
+        margin-bottom: 25px;
+    }
+
+    /* Draggable Item */
+    .draggable-item {
+        border: 2px solid #ce93d8; /* Light purple border */
+        background: #f3e5f5; /* Very light purple background */
+        padding: 15px;
+        border-radius: 12px;
+        width: 140px; /* Increased width */
+        height: auto; /* Allow height to adjust based on content */
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        cursor: grab;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #4a148c; /* Darker purple text */
+        transition: all 0.2s ease-in-out;
+    }
+    .draggable-item:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        background-color: #e1bee7; /* Slightly darker light purple */
+    }
+    .draggable-item.dragging {
+        opacity: 0.5;
+        border-style: dashed;
+        background-color: #d8bfd8;
+    }
+    .draggable-item .draggable-image {
+        width: 100px; /* Slightly larger images */
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1px solid #e0b0e0;
+    }
+
+    /* Drop Box */
+    .drop-box {
+        width: 160px; /* Increased width */
+        min-height: 140px; /* Increased minimum height */
+        border: 3px dashed #b39ddb; /* Medium purple dashed border */
+        border-radius: 15px;
+        background-color: #ede7f6; /* Very light lavender */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.2s ease;
+        position: relative; /* For feedback icon */
+        padding: 10px;
+        box-shadow: inset 0 1px 5px rgba(0,0,0,0.05);
+    }
+    .drop-box:hover:not(.correct):not(.incorrect) {
+        border-color: #7e57c2; /* Darker purple on hover */
+        background-color: #d1c4e9; /* Slightly darker lavender */
+    }
+    .drop-box.drag-over {
+        border-color: #673ab7; /* Highlight on drag over */
+        background-color: #c5cae9;
+        box-shadow: 0 0 15px rgba(103, 58, 183, 0.3);
+    }
+
+    /* Drop Box - Correct/Incorrect States */
+    .drop-box.correct {
+        border-color: #4CAF50 !important; /* Green */
+        background-color: #e8f5e9 !important; /* Light green */
+        box-shadow: 0 0 15px rgba(76, 175, 80, 0.4) !important;
+    }
+    .drop-box.incorrect {
+        border-color: #F44336 !important; /* Red */
+        background-color: #ffebee !important; /* Light red */
+        animation: shake 0.5s;
+        box-shadow: 0 0 15px rgba(244, 67, 54, 0.4) !important;
+    }
+
+    /* Dropped Word Display */
+    .dropped-word-display {
+        font-size: 1.6rem;
+        color: #333;
+        margin-top: 10px;
+        text-transform: capitalize;
+    }
+
+    /* Play Sound Button within Drop Box */
+    .play-sound-btn {
+        background-color: #8e24aa; /* Dark purple */
+        border-color: #8e24aa;
+        color: #fff;
+        font-size: 0.9rem;
+        padding: 8px 15px;
+        border-radius: 20px;
+        transition: background-color 0.2s ease;
+    }
+    .play-sound-btn:hover {
+        background-color: #6a1b9a;
+        border-color: #6a1b9a;
+    }
+
+    /* Feedback Icons (Checkmark/Cross) */
+    .feedback-icon {
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        font-size: 1.5rem;
+        animation: pop-in 0.3s ease-out forwards;
+    }
+    .feedback-icon.correct::before {
+        content: "✔";
+        color: #4CAF50;
+    }
+    .feedback-icon.incorrect::before {
+        content: "✖";
+        color: #F44336;
+    }
+
+    /* Completion Messages */
+    .activity-feedback-message {
+        font-size: 1.4rem;
+        font-weight: bold;
+        margin-top: 30px;
+        padding: 15px 25px;
+        border-radius: 10px;
+        color: #fff;
+        display: none; /* Hidden by default */
+        animation: pop-in 0.5s ease-out forwards;
+    }
+    .activity-feedback-message.success {
+        background-color: #28a745;
+    }
+    .activity-feedback-message.failure {
+        background-color: #dc3545;
+    }
+
+    .overall-completion-message {
+        margin-top: 80px;
+        padding: 40px;
+        background-color: #e8f5e9; /* Light green */
+        border: 3px solid #4CAF50;
+        border-radius: 25px;
+        box-shadow: 0 10px 30px rgba(76, 175, 80, 0.3);
+        animation: pop-in 0.6s ease-out forwards;
+    }
+    .overall-completion-message h3 {
+        font-size: 2.8rem;
+        color: #2e7d32;
+        margin-bottom: 20px;
+    }
+    .overall-completion-message p {
+        font-size: 1.5rem;
+        color: #388e3c;
+    }
+    .overall-completion-message button {
+        margin-top: 25px;
+        background-color: #673ab7; /* Deep purple */
+        color: #fff;
+        padding: 15px 40px;
+        border-radius: 30px;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+    .overall-completion-message button:hover {
+        background-color: #512da8;
+        transform: translateY(-2px);
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes pop-in {
+        0% { transform: scale(0.8); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title { font-size: 2.8rem; }
+        .blend-category-title { font-size: 2rem; }
+        .section-title { font-size: 1.6rem; }
+        .draggable-item { width: 120px; padding: 12px; font-size: 1rem; }
+        .draggable-item .draggable-image { width: 80px; }
+        .drop-box { width: 140px; min-height: 120px; padding: 8px; }
+        .dropped-word-display { font-size: 1.4rem; }
+        .overall-completion-message h3 { font-size: 2.2rem; }
+        .overall-completion-message p { font-size: 1.2rem; }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title { font-size: 2.2rem; margin-bottom: 40px; }
+        .activity-description { font-size: 1.1rem; margin-bottom: 30px; }
+        .activity-card { margin-bottom: 30px; padding: 25px; }
+        .blend-category-title { font-size: 1.8rem; margin-bottom: 40px; }
+        .section-title { font-size: 1.4rem; margin-bottom: 20px; }
+        .draggable-item { width: 100px; padding: 10px; font-size: 0.9rem; }
+        .draggable-item .draggable-image { width: 70px; }
+        .drop-box { width: 110px; min-height: 100px; padding: 6px; }
+        .dropped-word-display { font-size: 1.2rem; }
+        .play-sound-btn { font-size: 0.8rem; padding: 6px 12px; }
+        .overall-completion-message { padding: 30px; }
+        .overall-completion-message h3 { font-size: 1.8rem; }
+        .overall-completion-message p { font-size: 1.1rem; }
+    }
+
+    @media (max-width: 575px) {
+        .words-container, .drop-boxes-wrapper {
+            justify-content: center !important; /* Ensure center alignment on small screens */
+        }
+        .draggable-item { width: calc(50% - 1.5rem); } /* Two items per row */
+        .drop-box { width: calc(50% - 1.5rem); } /* Two items per row */
+        .activity-card .card-body { padding: 20px; }
+        .overall-completion-message button { padding: 10px 25px; font-size: 1.1rem; }
+    }
+</style>
+
+<script>
+    // --- Global Activity Tracking ---
+    let totalActivitiesCompleted = 0;
+    const allActivities = document.querySelectorAll('.activity-card');
+    const totalNumberOfActivities = allActivities.length;
+
+    // --- Audio Playback ---
+    function playAudio(url, button) {
+        const audio = new Audio(url);
+        // Add a class to indicate playing, disable button temporarily
+        if (button) {
+            button.disabled = true;
+            button.classList.add('playing');
+        }
+        audio.play().then(() => {
+            if (button) {
+                audio.onended = () => {
+                    button.disabled = false;
+                    button.classList.remove('playing');
+                };
+            }
+        }).catch(e => {
+            console.error("Audio playback failed:", e);
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('playing');
+            }
+        });
+    }
+
+    // --- Drag and Drop Logic ---
+    document.addEventListener('DOMContentLoaded', () => {
+        allActivities.forEach(activityCard => {
+            let draggedItem = null; // To store the currently dragged element for this activity
+            let correctDropsInThisActivity = 0; // Track correct drops for this specific activity card
+            const totalWordsInThisActivity = activityCard.querySelectorAll('.drop-box').length;
+            const wordsContainer = activityCard.querySelector('.words-container');
+            const dropBoxes = activityCard.querySelectorAll('.drop-box');
+            const activityFeedbackMessage = activityCard.querySelector('.activity-feedback-message');
+
+            // --- Draggable Events ---
+            activityCard.querySelectorAll('.draggable-item').forEach(item => {
+                item.addEventListener('dragstart', e => {
+                    draggedItem = item; // Set the dragged item for this scope
+                    e.dataTransfer.setData('text/plain', item.dataset.wordId); // Pass word ID
+                    e.dataTransfer.setDragImage(item, 0, 0); // Optional: Custom drag image (or a ghost image)
+                    setTimeout(() => {
+                        item.classList.add('dragging'); // Apply dragging style
+                    }, 0);
+                });
+
+                item.addEventListener('dragend', () => {
+                    draggedItem = null; // Clear dragged item after drag ends
+                    item.classList.remove('dragging');
+                });
+            });
+
+            // --- Dropbox Events ---
+            dropBoxes.forEach(box => {
+                box.addEventListener('dragover', e => {
+                    e.preventDefault(); // Allow drop
+                    box.classList.add('drag-over'); // Visual feedback for drag over
+                });
+
+                box.addEventListener('dragleave', () => {
+                    box.classList.remove('drag-over');
+                });
+
+                box.addEventListener('drop', e => {
+                    e.preventDefault();
+                    box.classList.remove('drag-over'); // Remove drag over style
+
+                    if (box.dataset.filled === 'true') { // Prevent dropping into an already filled box
+                        showTemporaryFeedback(activityFeedbackMessage, "This box is already filled!", false);
+                        return;
+                    }
+
+                    const draggedWordId = e.dataTransfer.getData('text/plain');
+                    const correctWordId = box.dataset.correctWordId;
+                    const fullWordText = box.dataset.fullWordText;
+
+                    if (draggedWordId === correctWordId) {
+                        // --- Correct Drop ---
+                        const originalDraggedElement = document.getElementById(`word-${draggedWordId}`);
+                        
+                        // Fill the drop box
+                        box.querySelector('.dropped-word-display').textContent = fullWordText;
+                        box.classList.add('correct');
+                        box.classList.remove('incorrect'); // Ensure incorrect is removed
+                        box.dataset.filled = 'true'; // Mark box as filled
+
+                        // Add correct feedback icon
+                        const feedbackIcon = box.querySelector('.feedback-icon');
+                        feedbackIcon.innerHTML = ''; // Clear previous
+                        feedbackIcon.classList.add('correct');
+                        
+                        // Remove draggable item from source
+                        if (originalDraggedElement) {
+                            originalDraggedElement.remove();
+                        }
+
+                        correctDropsInThisActivity++;
+                        showTemporaryFeedback(activityFeedbackMessage, "Correct! Keep going!", true);
+
+                        // Check if all words in this activity are correctly placed
+                        if (correctDropsInThisActivity === totalWordsInThisActivity) {
+                            activityCard.dataset.completed = 'true';
+                            totalActivitiesCompleted++;
+                            checkOverallCompletion();
+                            showTemporaryFeedback(activityFeedbackMessage, `Great job! You completed the ${activityCard.querySelector('.blend-category-title').textContent}!`, true, 2000);
+                        }
+
+                    } else {
+                        // --- Incorrect Drop ---
+                        box.classList.add('incorrect');
+                        // Add incorrect feedback icon
+                        const feedbackIcon = box.querySelector('.feedback-icon');
+                        feedbackIcon.innerHTML = ''; // Clear previous
+                        feedbackIcon.classList.add('incorrect');
+
+                        showTemporaryFeedback(activityFeedbackMessage, "Oops! That's not the right match. Try again!", false);
+
+                        setTimeout(() => {
+                            box.classList.remove('incorrect'); // Remove red highlight
+                            feedbackIcon.classList.remove('incorrect'); // Remove icon
+                        }, 1000); // Shorter duration for incorrect feedback
+                    }
+                });
+            });
+        });
+
+        // --- Overall Completion Check ---
+        function checkOverallCompletion() {
+            if (totalActivitiesCompleted === totalNumberOfActivities) {
+                const overallCompletionContainer = document.querySelector('.overall-completion-message');
+                overallCompletionContainer.style.display = 'block';
+                overallCompletionContainer.innerHTML = `
+                    <h3>🌟 Phenomenal! You've Mastered All Blends! 🌟</h3>
+                    <p>What an amazing effort! You've successfully completed all the blend activities.</p>
+                    <button onclick="location.reload()">Restart All Activities</button>
+                `;
+            }
+        }
+
+        // --- Temporary Feedback Message ---
+        let feedbackTimeout;
+        function showTemporaryFeedback(container, message, isSuccess, duration = 1500) {
+            clearTimeout(feedbackTimeout); // Clear any existing timeout
+
+            container.textContent = message;
+            container.classList.remove('success', 'failure'); // Reset classes
+            container.classList.add(isSuccess ? 'success' : 'failure');
+            container.style.display = 'block';
+
+            feedbackTimeout = setTimeout(() => {
+                container.style.display = 'none';
+            }, duration);
+        }
+    });
+</script>
+{% endblock %}

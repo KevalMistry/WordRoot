@@ -1,0 +1,195 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fffaf4">
+    <title>{% block title %}WordRoots{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" sizes="any" href="{% static 'img/logo/favicon.ico' %}?v=1">
+    <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/logo/rooty-favicon.png' %}?v=1">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+    <link rel="apple-touch-icon" sizes="192x192" href="{% static 'img/logo/rooty-favicon-192.png' %}?v=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/animate.css' %}">
+    <link rel="stylesheet" href="{% static 'css/icomoon.css' %}">
+    <link rel="stylesheet" href="{% static 'css/magnific-popup.css' %}">
+    <link rel="stylesheet" href="{% static 'css/meanmenu.css' %}">
+    <link rel="stylesheet" href="{% static 'css/swiper-bundle.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/nice-select.css' %}">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/wordroots-demo.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'css/wordroots-auth.css' %}">
+    <link rel="stylesheet" href="{% static 'css/wordroots-shell.css' %}">
+    <link rel="stylesheet" href="{% static 'css/wordroots-media.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/wordroots-content.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'css/wordroots-tour.css' %}?v=4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body id="page-top"
+      data-tour-page="{{ request.resolver_match.url_name|default:'page' }}"
+      data-tour-activity="{{ is_learning_activity_page|yesno:'true,false' }}"
+      data-tour-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+      data-tour-prompted="{% if user.is_authenticated %}{{ user.website_tour_prompted|yesno:'true,false' }}{% else %}false{% endif %}"
+      data-tour-home-url="{% url 'index' %}"
+      data-tour-about-url="{% url 'about' %}"
+      data-tour-blog-url="{% url 'blog_list' %}"
+      data-tour-videos-url="{% url 'video_course_list' %}"
+      data-tour-login-url="{% url 'login' %}"
+      data-tour-voice-base="{% static 'Rooty_Voices/' %}">
+    <div class="announcement">
+        <span class="announcement-sparkle" aria-hidden="true">✦</span>
+        <span data-announcement-text>Big adventures begin with little words</span>
+        <span class="announcement-sparkle" aria-hidden="true">✦</span>
+    </div>
+
+    <header class="site-header">
+        <nav class="nav-shell" aria-label="Main navigation" data-tour-target="site-navigation">
+            <a class="brand" href="{% url 'index' %}" aria-label="WordRoots home">
+                <span class="brand-logo-frame">
+                    <img class="brand-logo" src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+                </span>
+            </a>
+
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-menu" aria-label="Open navigation">
+                <span></span><span></span><span></span>
+            </button>
+
+            <div class="nav-links" id="primary-menu">
+                <a class="nav-link" href="{% url 'index' %}">Home</a>
+                <a class="nav-link" href="{% url 'index' %}#activities">Activities</a>
+                <a class="nav-link" href="{% url 'index' %}#learning-library">All lessons</a>
+                <a class="nav-link" href="{% url 'index' %}#video-courses">Video courses</a>
+                <a class="nav-link" href="{% url 'index' %}#blogs">Blog</a>
+                <a class="nav-link" href="{% url 'index' %}#about">Our story</a>
+                <a class="nav-link" href="{% url 'index' %}#founder">Founder</a>
+                <a class="nav-link" href="{% url 'index' %}#visit">Find us</a>
+                {% if user.is_authenticated %}
+                {% if user.is_superuser or user.role == 'super_admin' %}
+                <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+                {% elif user.role == 'branch_admin' %}
+                <a class="nav-link" href="{% url 'branch_dashboard' %}">Branch dashboard</a>
+                {% endif %}
+                <form class="nav-logout-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="nav-link nav-logout-button" type="submit">Log out</button>
+                </form>
+                {% else %}
+                <a class="nav-link" href="{% url 'login' %}">Login</a>
+                {% endif %}
+                <a class="nav-cta" href="tel:+919974676747">Let’s talk <span aria-hidden="true">↗</span></a>
+            </div>
+        </nav>
+    </header>
+
+    {% include 'login_modal_dialog.html' %}
+    {% include 'contact_access_modal.html' %}
+    {% include 'contact_us_modal.html' %}
+
+    <main class="legacy-content">
+        {% if is_learning_activity_page %}
+        <aside class="wordroots-activity-help" data-rooty-activity-helper aria-label="Activity help">
+            <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+            <div class="wordroots-activity-help-copy">
+                <strong>Need a hand?</strong>
+                <span data-rooty-helper-copy>You’ve got this—take it one step at a time!</span>
+            </div>
+            <button class="wordroots-listen-button" type="button" data-rooty-listen aria-pressed="false" hidden>Hear directions</button>
+            <span class="wordroots-audio-status" data-rooty-audio-status role="status" aria-live="polite"></span>
+        </aside>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+        {% if is_learning_activity_page %}
+        <section class="wordroots-progress-card" aria-labelledby="activity-progress-title">
+            <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+            <div class="wordroots-progress-copy">
+                <h2 id="activity-progress-title">Add this activity to your trail</h2>
+                {% if user.is_authenticated %}
+                    {% if activity_progress_saved %}
+                    <p role="status">This activity is saved to your trail. You can play it again anytime!</p>
+                    {% else %}
+                    <p>Finished playing? Save this activity to your learner account.</p>
+                    <form method="post" action="{% url 'save_activity_progress' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="activity_token" value="{{ activity_progress_token }}">
+                        <button class="wordroots-save-progress" type="submit">I finished—save to my trail</button>
+                    </form>
+                    {% endif %}
+                {% else %}
+                    <p>Ask a grown-up to <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">sign in</a> to save this activity to your trail.</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-main section-wrap">
+            <a class="brand footer-brand" href="{% url 'index' %}" aria-label="WordRoots home">
+                <span class="brand-logo-frame">
+                    <img class="brand-logo" src="{% static 'img/demo/wordroots-logo.png' %}" alt="WordRoots">
+                </span>
+            </a>
+            <p>Little steps today.<br><strong>Big bright words tomorrow.</strong></p>
+            <div class="footer-socials" aria-label="WordRoots social media">
+                <a href="https://www.facebook.com/profile.php?id=61583717522274" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/word_roots_/" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="https://www.youtube.com/channel/UCBY3n4qkRSDMho6KGAD-LGg" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="https://www.linkedin.com/in/word-root-3951433b6/" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+            </div>
+            <a class="back-top" href="#page-top">Back to top <span aria-hidden="true">↑</span></a>
+        </div>
+        <div class="footer-bottom">
+            <span>© All Rights Reserved | Designed by Manaswin Digital</span>
+            <span class="footer-made">Made with <b aria-label="love">♥</b> for little learners</span>
+        </div>
+    </footer>
+
+    {% include 'website_tour_controls.html' %}
+
+    <script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'js/viewport.jquery.js' %}"></script>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/jquery.nice-select.min.js' %}"></script>
+    <script src="{% static 'js/jquery.waypoints.js' %}"></script>
+    <script src="{% static 'js/jquery.counterup.min.js' %}"></script>
+    <script src="{% static 'js/swiper-bundle.min.js' %}"></script>
+    <script src="{% static 'js/jquery.meanmenu.min.js' %}"></script>
+    <script src="{% static 'js/jquery.magnific-popup.min.js' %}"></script>
+    <script src="{% static 'js/wow.min.js' %}"></script>
+    <script src="{% static 'js/main.js' %}?v=2"></script>
+    <script src="{% static 'js/wordroots-announcement.js' %}?v=2" defer></script>
+    <script src="{% static 'js/wordroots-shell.js' %}?v=2" defer></script>
+    <script src="{% static 'js/wordroots-tour.js' %}?v=10" defer></script>
+
+    <script>
+        function closeSidebarAndOpenModal() {
+            const sidebar = document.querySelector('.offcanvas__info');
+            const overlay = document.querySelector('.offcanvas__overlay');
+            sidebar?.classList.remove('info-open');
+            overlay?.classList.remove('overlay-open');
+            document.body.classList.remove('offcanvas-open');
+
+            setTimeout(function() {
+                openContactModal();
+            }, 300);
+        }
+
+        function openContactModal() {
+            const modalEl = document.getElementById('contactUsModal');
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        }
+
+    </script>
+</body>
+</html>

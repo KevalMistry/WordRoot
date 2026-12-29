@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ category.title|learner_label }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+
+<style>
+  /* --- Section Styling --- */
+  .activities-section {
+    padding: 2rem 0 4rem; /* More vertical padding */
+    display: flex;
+    align-items: center; /* Vertically center content if it's short */
+    margin-top: 0; /* Override inline style if present */
+  }
+
+  .activities-container {
+    padding: 2rem;
+    background-color: #ffffff; /* White background for the main content area */
+    border-radius: 1rem; /* Rounded corners for the container */
+    box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.1); /* Deeper shadow for elevation */
+  }
+
+  /* --- Heading Styling --- */
+  .activities-heading {
+    font-size: 3rem; /* Larger heading */
+    font-weight: 700;
+    color: #212529; /* Darker text for prominence */
+    margin-bottom: 3.5rem; /* More space below the heading */
+    position: relative; /* For the subtle underline effect */
+    padding-bottom: 0.5rem;
+  }
+
+  .activities-heading::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 80px; /* Short underline */
+    height: 4px;
+    background-color: #007bff; /* Primary brand color */
+    border-radius: 2px;
+  }
+
+  /* --- List Group Styling --- */
+  .activity-list-group {
+    border-radius: 0.75rem; /* Rounded corners for the entire list group */
+    overflow: hidden; /* Ensures child elements respect border-radius */
+    border: none; /* Remove default list-group border */
+  }
+
+  .activity-list-item {
+    padding: 1.25rem 2rem; /* Generous padding */
+    font-size: 1.15rem; /* Slightly larger text */
+    font-weight: 500;
+    color: #343a40; /* Darker text for better readability */
+    border-bottom: 1px solid #e9ecef; /* Subtle separator between items */
+    transition: all 0.3s ease; /* Smooth transition for hover effects */
+    text-decoration: none; /* Remove default underline */
+  }
+
+  .activity-list-item:first-child {
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+  }
+
+  .activity-list-item:last-child {
+    border-bottom-left-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+    border-bottom: none; /* Remove last border */
+  }
+
+  .activity-list-item:hover {
+    background-color: #e9f0f8; /* Light blue background on hover */
+    transform: translateX(8px); /* Slide effect on hover */
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08); /* Subtle shadow on hover */
+    color: #0056b3; /* Darker blue text on hover */
+  }
+
+  .activity-list-item i {
+    font-size: 1.4rem; /* Larger icons */
+    vertical-align: middle;
+    margin-right: 0.75rem;
+    color: #6c757d; /* Muted icon color */
+    transition: color 0.3s ease;
+  }
+
+  .activity-list-item:hover i {
+    color: #007bff; /* Primary color on hover */
+  }
+
+  /* --- Badge Styling --- */
+  .activity-badge {
+    padding: 0.5em 0.9em; /* More padding for badges */
+    border-radius: 0.5rem; /* Slightly more rounded badges */
+    font-size: 0.85rem; /* Appropriate badge font size */
+    font-weight: 600; /* Bolder badge text */
+    text-transform: uppercase; /* Uppercase for badges */
+    letter-spacing: 0.05em; /* A little letter spacing */
+  }
+
+  .badge.bg-primary {
+    background-color: #007bff !important;
+  }
+
+  .badge.bg-success {
+    background-color: #28a745 !important;
+  }
+
+  .badge.bg-warning {
+    background-color: #ffc107 !important;
+    color: #343a40 !important; /* Ensure dark text on yellow badge */
+  }
+
+  /* --- No Activities Message --- */
+  .no-activities-message {
+    padding: 2rem;
+    background-color: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
+    font-size: 1.1rem;
+    color: #6c757d;
+  }
+
+  /* --- Responsive Adjustments --- */
+  @media (max-width: 768px) {
+    .activities-heading {
+      font-size: 2.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .activity-list-item {
+      padding: 1rem 1.5rem;
+      font-size: 1.05rem;
+    }
+    .activity-list-item i {
+      font-size: 1.2rem;
+      margin-right: 0.5rem;
+    }
+    .activity-badge {
+      font-size: 0.8rem;
+      padding: 0.4em 0.7em;
+    }
+    .activities-container {
+      padding: 1.5rem;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .activities-heading {
+      font-size: 2rem;
+      margin-bottom: 2rem;
+    }
+    .activity-list-item {
+      font-size: 1rem;
+      padding: 0.8rem 1rem;
+    }
+    .activity-list-item i {
+      font-size: 1.1rem;
+    }
+    .activity-badge {
+      font-size: 0.75rem;
+      padding: 0.3em 0.6em;
+    }
+  }
+</style>
+
+<section class="program-details-section fix activities-section">
+  <div class="container my-4">
+    <div class="activities-container">
+      <h1 class="text-center activities-heading">{{ category.title|learner_label }} Activities</h1>
+
+      {% if activities or draganddrop or pick %}
+        <div class="list-group activity-list-group">
+          {% for activity in activities %}
+            <a href="{% url 'grammar_activity_detail' category.slug activity.name|slugify %}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center activity-list-item">
+              <span><i class="bi bi-book me-2"></i>{{ activity.name|learner_label }}</span>
+              <span class="badge bg-primary activity-badge">Grammar</span>
+            </a>
+          {% endfor %}
+
+          {% for drag in draganddrop %}
+            <a href="{% url 'dragdrop_activity_detail' drag.slug %}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center activity-list-item">
+              <span><i class="bi bi-hand-index-thumb me-2"></i>{{ drag.name|learner_label }}</span>
+              <span class="badge bg-success activity-badge">Drag & Drop</span>
+            </a>
+          {% endfor %}
+
+          {% for pk in pick %}
+            <a href="{% url 'pick_words_activity_detail' category.slug pk.title|slugify %}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center activity-list-item">
+              <span><i class="bi bi-check2-square me-2"></i>{{ pk.title|learner_label }}</span>
+              <span class="badge bg-warning text-dark activity-badge">Pick Words</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted text-center no-activities-message">
+          Oops! It looks like there are no activities available for this category yet. Please check back later!
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

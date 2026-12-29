@@ -1,0 +1,516 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Sound Activity
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Base Section and Container Styling (Keeping original margin-top) */
+    .program-details-section {
+        padding: 50px 0; /* Add more vertical padding for breathing room */
+    }
+
+    /* Main Title Styling */
+    .activity-main-title {
+        font-size: 3.2rem;
+        font-weight: 700;
+        color: #3f51b5; /* A pleasant blue-purple */
+        text-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        margin-bottom: 60px; /* More space below title */
+    }
+
+    /* Individual Game Instance Card */
+    .game-instance {
+        border: 1px solid #e0e0e0; /* Lighter, subtle border */
+        padding: 30px; /* More internal padding */
+        border-radius: 15px; /* More rounded corners */
+        background-color: #ffffff; /* White background for the card */
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08); /* Softer, more pronounced shadow */
+        transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooth transitions */
+        margin-bottom: 40px; /* Increased bottom margin for better separation */
+        display: flex; /* Use flexbox for internal alignment */
+        flex-direction: column;
+        align-items: center; /* Center content horizontally */
+    }
+
+    .game-instance:hover {
+        transform: translateY(-8px); /* More noticeable lift on hover */
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15); /* Stronger shadow on hover */
+    }
+
+    /* Image Styling */
+    .game-instance img {
+        width: 180px; /* Slightly larger image */
+        height: 180px; /* Keep aspect ratio */
+        object-fit: contain; /* Ensure image fits without cropping */
+        border: 2px solid #bdbdbd; /* Soft grey border */
+        border-radius: 10px; /* Rounded image corners */
+        margin-bottom: 25px; /* More space below image */
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        background-color: #f5f5f5; /* Light background for images */
+    }
+
+    /* Play Audio Button (Standalone) */
+    .play-btn {
+        background-color: #64b5f6; /* Light blue button */
+        color: #fff;
+        border: none;
+        padding: 12px 25px; /* Larger padding */
+        border-radius: 30px; /* Pill shape */
+        font-size: 1.1rem;
+        font-weight: 600;
+        transition: background-color 0.2s ease, transform 0.1s ease;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        gap: 8px; /* Space between icon and text */
+    }
+
+    .play-btn:hover {
+        background-color: #42a5f5; /* Darker blue on hover */
+        transform: translateY(-2px);
+    }
+    .play-btn:active {
+        transform: translateY(0);
+        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    }
+
+    /* Word Display Area */
+    .word-display-area {
+        font-size: 32px; /* Larger font for the word */
+        font-weight: 700;
+        letter-spacing: 4px; /* More pronounced letter spacing */
+        margin-bottom: 25px;
+        color: #212121; /* Dark grey for text */
+        display: flex; /* Use flexbox to align letters and audio icon */
+        align-items: center;
+        justify-content: center;
+        padding: 10px 0;
+        min-height: 50px; /* Ensure consistent height */
+        background-color: #e8eaf6; /* Light lavender background */
+        border-radius: 10px;
+        width: 100%; /* Take full width of its container */
+    }
+
+    /* Individual Letter Spans */
+    .letter {
+        display: inline-flex; /* Use flex for alignment */
+        justify-content: center;
+        align-items: center;
+        padding: 8px 12px; /* More padding */
+        margin: 0 3px; /* Smaller margin between letters */
+        background-color: #ffffff;
+        border: 1px solid #c5cae9; /* Soft blue border */
+        border-radius: 8px; /* More rounded */
+        text-transform: uppercase;
+        color: #3f51b5; /* Blue-purple text */
+        min-width: 40px; /* Ensure uniform width */
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        height: 50px; /* Consistent height for letters */
+    }
+
+    /* Hidden Letter Placeholder */
+    .hidden-letter-placeholder {
+        background-color: #ffcdd2; /* Light red for placeholder */
+        border: 2px dashed #ef9a9a; /* Dashed border */
+        color: #d32f2f; /* Darker red for placeholder text */
+        font-weight: 800;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+    }
+
+    /* Filled-in Correct Letter */
+    .correct-filled-letter {
+        background-color: #c8e6c9; /* Light green for correct filled letter */
+        border: 2px solid #4caf50; /* Green border */
+        color: #2e7d32; /* Dark green text */
+        animation: pop-in 0.3s ease-out forwards; /* Animation when filled */
+    }
+
+    /* Inline Audio Speaker Icon */
+    .inline-audio-speaker {
+        margin-left: 15px; /* Space from word */
+        font-size: 24px;
+        color: #4CAF50; /* Green for speaker */
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    .inline-audio-speaker:hover {
+        transform: scale(1.1);
+    }
+
+    /* Alternatives/Options Container */
+    .alternatives-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px; /* Space between option buttons */
+        margin-top: 20px;
+    }
+
+    /* Option Buttons */
+    .option-btn {
+        padding: 12px 20px; /* Larger padding */
+        background-color: #bbdefb; /* Light blue background */
+        border: 2px solid #90caf9; /* Medium blue border */
+        border-radius: 30px; /* Pill shape */
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 1.2rem;
+        text-transform: uppercase;
+        transition: all 0.2s ease;
+        color: #1976d2; /* Darker blue text */
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        min-width: 80px; /* Ensure consistent width for options */
+    }
+
+    .option-btn:hover:not(:disabled) {
+        background-color: #64b5f6; /* Darker blue on hover */
+        border-color: #42a5f5;
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    .option-btn:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    }
+
+    .option-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+        box-shadow: none;
+    }
+
+    /* Correct and Incorrect Feedback for Options */
+    .option-btn.correct {
+        background-color: #81c784 !important; /* Light green */
+        border-color: #4caf50 !important; /* Green */
+        color: #fff !important;
+        transform: scale(1.05); /* Slight pop */
+        box-shadow: 0 4px 10px rgba(76,175,80,0.3);
+    }
+
+    .option-btn.incorrect {
+        background-color: #ef9a9a !important; /* Light red */
+        border-color: #f44336 !important; /* Red */
+        color: #fff !important;
+        animation: shake 0.5s; /* Shake animation */
+        transform: scale(0.95); /* Slight shrink */
+        box-shadow: 0 4px 10px rgba(244,67,54,0.3);
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-8px); }
+        50% { transform: translateX(8px); }
+        75% { transform: translateX(-8px); }
+    }
+    @keyframes pop-in {
+        0% { transform: scale(0.8); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Completion Message Styling */
+    .completion-message-container {
+        text-align: center;
+        margin-top: 60px;
+        padding: 30px;
+        background-color: #e8f5e9; /* Light green background */
+        border: 2px solid #4caf50;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.2);
+        animation: pop-in 0.5s ease-out forwards;
+    }
+    .completion-message-container h3 {
+        color: #2e7d32;
+        font-size: 2.2rem;
+        margin-bottom: 15px;
+    }
+    .completion-message-container p {
+        color: #388e3c;
+        font-size: 1.3rem;
+    }
+    .completion-message-container .reset-btn {
+        margin-top: 20px;
+        background-color: #1976d2;
+        color: #fff;
+        padding: 12px 30px;
+        border-radius: 25px;
+        border: none;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+    .completion-message-container .reset-btn:hover {
+        background-color: #1565c0;
+    }
+
+    /* Responsive Adjustments (Refining existing media queries) */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+        .game-instance {
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .game-instance img {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 20px;
+        }
+        .word-display-area {
+            font-size: 28px;
+        }
+        .letter {
+            padding: 6px 10px;
+            min-width: 35px;
+        }
+        .inline-audio-speaker {
+            font-size: 20px;
+        }
+        .option-btn {
+            font-size: 1.1rem;
+            padding: 10px 18px;
+            min-width: 70px;
+        }
+        .completion-message-container h3 {
+            font-size: 1.8rem;
+        }
+        .completion-message-container p {
+            font-size: 1.1rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .game-instance {
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .game-instance img {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 15px;
+        }
+        .word-display-area {
+            font-size: 24px;
+            letter-spacing: 3px;
+        }
+        .letter {
+            padding: 5px 8px;
+            min-width: 30px;
+        }
+        .inline-audio-speaker {
+            font-size: 18px;
+            margin-left: 10px;
+        }
+        .option-btn {
+            font-size: 1rem;
+            padding: 8px 15px;
+            min-width: 60px;
+        }
+        .completion-message-container {
+            padding: 20px;
+            margin-top: 40px;
+        }
+        .completion-message-container h3 {
+            font-size: 1.5rem;
+        }
+        .completion-message-container p {
+            font-size: 1rem;
+        }
+        .completion-message-container .reset-btn {
+            padding: 10px 25px;
+            font-size: 1rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .game-instance {
+            width: 95%; /* Make cards fill more width */
+            margin-left: auto;
+            margin-right: auto;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container">
+        <h1 class="text-center activity-main-title">{{ position|capfirst }} Sound Activities </h1>
+
+        {% if activity_options %}
+<div class="row justify-content-center">
+   {% for item in activity_options %}
+    {% with activity=item.activity hidden_indices=item.hidden_indices hidden_letters=item.hidden_letters options=item.options %}
+    <div class="col-md-6 col-lg-4 d-flex">
+  <div class="game-instance text-center w-100"
+       data-type="{{ position }}"
+       data-activity-id="{{ activity.id }}"
+       data-hidden-indices='{{ item.hidden_indices|safe }}'
+       data-hidden-letters='{{ item.hidden_letters|safe }}'>
+
+      {% if activity.image %}
+        <img src="{{ activity.image.url }}" alt="{{ activity.word }}" class="img-fluid">
+      {% endif %}
+      {% if activity.audio %}
+            <button class="play-btn" data-audio="{{ activity.audio.url }}">
+                <i class="fa fa-volume-up"></i> Play Word
+            </button>
+            {% endif %}
+
+      <div class="word-display-area" 
+     data-full-word="{{ activity.word|lower }}"
+     data-hidden-indices="{{ item.hidden_indices|join:',' }}"
+     data-hidden-letters="{{ item.hidden_letters|join:',' }}">
+  {% for letter in activity.word %}
+    <span class="letter" data-original-letter="{{ letter|lower }}" data-index="{{ forloop.counter0 }}">
+      {% if forloop.counter0 in item.hidden_indices %}_{% else %}{{ letter }}{% endif %}
+    </span>
+  {% endfor %}
+</div>
+
+
+<div class="alternatives-container">
+    {% for option in item.options %}
+    <button class="option-btn"
+            data-value="{{ option|lower }}">
+        {{ option }}
+    </button>
+    {% endfor %}
+</div>
+
+  </div>
+</div>
+
+    {% endwith %}
+{% endfor %}
+
+</div>
+{% else %}
+<p class="text-center">No activities found for this category and position.</p>
+{% endif %}
+
+    </div>
+</section>
+<script>
+let completedActivitiesCount = 0;
+const totalActivities = document.querySelectorAll('.game-instance').length;
+const completionContainer = document.querySelector('.completion-message-container');
+
+function speak(text) {
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll('.play-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const audioUrl = this.getAttribute('data-audio');
+                if (audioUrl) {
+                    const audio = new Audio(audioUrl);
+                    audio.play().catch(e => console.error("Audio playback failed:", e));
+                }
+            });
+        });
+  document.querySelectorAll(".game-instance").forEach(instance => {
+    const wordArea = instance.querySelector(".word-display-area");
+    if (!wordArea) return;
+
+    // Parse data safely
+    const hiddenIndices = (wordArea.dataset.hiddenIndices || "")
+      .split(",")
+      .map(s => parseInt(s.trim(), 10))
+      .filter(n => !Number.isNaN(n));
+    const hiddenLetters = (wordArea.dataset.hiddenLetters || "")
+      .split(",")
+      .map(s => s.trim());
+
+    const wordSpans = Array.from(wordArea.querySelectorAll(".letter"));
+
+    // Normalize blanks: ensure single "_" and mark with data-blank="true"
+    hiddenIndices.forEach(idx => {
+      const span = wordSpans[idx];
+      if (span) {
+        span.textContent = "_";
+        span.dataset.blank = "true";
+      }
+    });
+
+    const isBlank = (idx) => wordSpans[idx]?.dataset.blank === "true";
+
+    instance.querySelectorAll(".option-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = (btn.dataset.value || "").trim().toLowerCase();
+        let matched = false;
+
+        // Try to fill a matching blank - find the first blank that matches this letter
+        for (let i = 0; i < hiddenIndices.length; i++) {
+          const idx = hiddenIndices[i];
+          const targetLetter = (hiddenLetters[i] || "").toLowerCase();
+          
+          // Check if this blank matches the clicked letter and is still blank
+          if (targetLetter === val && isBlank(idx)) {
+            wordSpans[idx].textContent = hiddenLetters[i];    // print actual letter (keep original case)
+            wordSpans[idx].dataset.blank = "false";
+            wordSpans[idx].classList.add("correct-filled-letter");
+            matched = true;
+            break; // Fill only one blank per click
+          }
+        }
+
+        if (matched) {
+          btn.classList.remove("incorrect");
+          btn.classList.add("correct");
+        } else {
+          // Wrong letter or all blanks for this letter are already filled
+          btn.classList.add("incorrect");
+          setTimeout(() => btn.classList.remove("incorrect"), 900);
+        }
+
+        // Check completion for this word
+        const solved = hiddenIndices.every(idx => !isBlank(idx));
+        if (solved && instance.dataset.completed !== "true") {
+          instance.dataset.completed = "true";
+          completedActivitiesCount++;
+          checkOverallCompletion();
+        }
+      });
+    });
+  });
+});
+
+function checkOverallCompletion() {
+  if (completedActivitiesCount === totalActivities) {
+    completionContainer.style.display = 'block';
+    completionContainer.innerHTML = `
+      <h3>🥳 Congratulations! All Activities Completed! 🎉</h3>
+      <p>You've successfully identified all the sounds!</p>
+      <button class="reset-btn" onclick="location.reload()">Play Again</button>
+    `;
+  }
+}
+</script>
+
+<style>
+.correct { background-color: #4CAF50 !important; color: white; }
+.incorrect { background-color: #f44336 !important; color: white; }
+.correct-filled-letter { color: green; font-weight: bold; }
+</style>
+
+
+{% endblock %}

@@ -1,0 +1,939 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ reading.name|learner_label }} - Engaging Read
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+
+<section class="reading-section section-padding">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12 text-center mb-5">
+                <div class="reading-header">
+                    <h1 class="reading-title">📖 {{ reading.name|learner_label }} 📖</h1>
+                    <div class="category-badge">
+                        <span class="badge-icon">📚</span>
+                        {{ reading.category.name|learner_label }}
+                    </div>
+                    <p class="reading-subtitle">Immerse yourself in the story and then test your understanding!</p>
+                </div>
+            </div>
+
+            <div class="col-xl-10 offset-xl-1 col-lg-12">
+                <div class="main-reading-card mb-5">
+                    <div class="row g-4 align-items-start">
+                        <div class="col-lg-5">
+                            <div class="reading-media-wrapper">
+                                {% if reading.image %}
+                                <img src="{{ reading.image.url }}" class="reading-image" alt="{{ reading.name|learner_label }} Image">
+                                {% endif %}
+                                {% for transcript in transcripts %}
+                                {% if transcript.audio_file %}
+                                <audio controls class="audio-player mt-4">
+                                    <source src="{{ transcript.audio_file.url }}" type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-lg-7">
+                            <div class="reading-text-content">
+                                <h3 class="reading-section-title">{{ reading.name|learner_label }}</h3>
+                                {% for transcript in transcripts %}
+                                <p class="reading-paragraph">{{ transcript.text }}</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-10 offset-xl-1 col-lg-12 mt-5 pt-4">
+                <hr class="section-divider">
+                <h2 class="activity-heading mb-4 text-center">✅ True/False Challenge</h2>
+                <div class="row justify-content-center">
+                    {% for activity in true_false_activities %}
+                    <div class="col-lg-6 mb-4">
+                        <div class="true-false-card" id="activity-card-{{ forloop.counter }}">
+                            <div class="question-number">
+                                <span class="number-circle">{{ forloop.counter }}</span>
+                            </div>
+                            <p class="true-false-statement">{{ activity.statement }}</p>
+                            <div class="true-false-buttons">
+                                <button
+                                    onclick="checkTrueFalseAnswer('{{ activity.is_true }}', true, 'activity-card-{{ forloop.counter }}', this)"
+                                    class="btn btn-interactive-tf me-3">
+                                    True
+                                    <span class="feedback-icon check-icon">✓</span>
+                                    <span class="feedback-icon cross-icon">✗</span>
+                                </button>
+                                <button
+                                    onclick="checkTrueFalseAnswer('{{ activity.is_true }}', false, 'activity-card-{{ forloop.counter }}', this)"
+                                    class="btn btn-interactive-tf">
+                                    False
+                                    <span class="feedback-icon check-icon">✓</span>
+                                    <span class="feedback-icon cross-icon">✗</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-xl-12 offset-xl-1 col-lg-12 mt-5 pt-4">
+                <hr class="section-divider">
+                <h2 class="activity-heading mb-4 text-center">🧩 Matching Pairs Activity</h2>
+                <div class="matching-container">
+                    <div class="row">
+                        <div class="col-md-6 mb-4 mb-md-0">
+                            <div class="matching-box questions-box">
+                                <h4 class="box-title">Questions</h4>
+                                <ul id="questions-list" class="list-group-matching">
+                                    {% for pair in matching_pairs %}
+                                    <li class="list-group-item-matching mb-3">
+                                        <span class="question-text">{{ pair.question }}</span>
+                                        <div class="drop-slot"
+                                             data-response="{{ pair.response }}"
+                                             data-index="{{ forloop.counter0 }}"
+                                             ondrop="drop(event)"
+                                             ondragover="allowDrop(event)">
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="matching-box responses-box">
+                                <h4 class="box-title">Responses</h4>
+                                <ul id="responses-list" class="list-group-matching flex-wrap-draggables">
+                                    </ul>
+                                <div class="matching-actions mt-4 text-center">
+                                    <button onclick="checkMatches()" class="btn btn-check-matches me-3">Check Answers</button>
+                                    <button onclick="resetGame()" class="btn btn-reset-matches">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-5">
+            <div class="col-12 text-center">
+                <div class="completion-message" style="display: none;">
+                    <h2>🎉 Excellent Work! 🎉</h2>
+                    <p>You've completed all the activities for this reading!</p>
+                    <div class="celebration-emojis">🌟✨🏆📚🥳</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // --- True/False Activity Script ---
+    let totalTrueFalseAnswered = 0;
+    let totalTrueFalseQuestions = {{ true_false_activities|length }};
+
+    function checkTrueFalseAnswer(correctAnswer, userAnswer, elementId, clickedButton) {
+        const card = $('#' + elementId);
+        const isCorrect = (correctAnswer === 'True');
+        const allButtons = card.find('.btn-interactive-tf');
+        const correctButton = allButtons.filter(function() {
+            return (this.textContent.trim() === 'True' && isCorrect) || (this.textContent.trim() === 'False' && !isCorrect);
+        });
+
+        if (!card.hasClass('answered')) { // Only count if not already answered
+            totalTrueFalseAnswered++;
+            card.addClass('answered'); // Mark as answered
+        }
+
+        allButtons.prop('disabled', true); // Disable all buttons for this question
+
+        if (isCorrect === userAnswer) {
+            card.addClass('correct-activity-card');
+            $(clickedButton).addClass('btn-success-active');
+            $(clickedButton).find('.check-icon').css('opacity', 1);
+            // new Audio('/static/sounds/success.mp3').play(); // Uncomment if you have audio
+        } else {
+            card.addClass('incorrect-activity-card');
+            $(clickedButton).addClass('btn-danger-active');
+            $(clickedButton).find('.cross-icon').css('opacity', 1);
+            correctButton.addClass('btn-success-active'); // Show the correct answer
+            correctButton.find('.check-icon').css('opacity', 1);
+            // new Audio('/static/sounds/error.mp3').play(); // Uncomment if you have audio
+        }
+        checkOverallCompletion();
+    }
+
+    // --- Matching Pairs Activity Script ---
+    // Make sure matching_pairs is correctly passed from Django context as a JSON string
+    const matchingPairsData = {{ matching_pairs|safe }};
+
+    
+    const responsesList = document.getElementById("responses-list");
+    let initialResponsesHtml = ''; // To store the initial state for reset
+
+    // Track state of matching pairs completion
+    let totalMatchingPairsAnswered = 0;
+    let totalMatchingPairsQuestions = matchingPairsData.length;
+
+    function shuffleArray(array) {
+        const newArray = [...array]; // Create a shallow copy
+        for (let i = newArray.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+    }
+
+    function loadResponses() {
+        responsesList.innerHTML = '';
+        const shuffledResponses = shuffleArray(matchingPairsData.map(p => p.response));
+        shuffledResponses.forEach((response, index) => {
+            const li = document.createElement("li");
+            li.textContent = response;
+            li.className = "list-group-item-matching draggable-item";
+            li.draggable = true;
+            li.id = `draggable-response-${index}`;
+
+            li.addEventListener("dragstart", event => {
+                event.dataTransfer.setData("text/plain", event.target.id);
+                setTimeout(() => {
+                    event.target.classList.add('dragging');
+                }, 0);
+            });
+            li.addEventListener("dragend", event => {
+                event.target.classList.remove('dragging');
+            });
+            responsesList.appendChild(li);
+        });
+        initialResponsesHtml = responsesList.innerHTML; // Store for reset
+    }
+
+    function allowDrop(event) {
+        event.preventDefault(); // Allow drop
+        if (event.target.classList.contains('drop-slot') && event.target.children.length === 0) {
+            event.target.classList.add('drop-hover');
+        }
+    }
+
+    function leaveDrop(event) {
+        if (event.target.classList.contains('drop-slot')) {
+            event.target.classList.remove('drop-hover');
+        }
+    }
+
+    function drop(event) {
+        event.preventDefault();
+        event.target.classList.remove('drop-hover');
+        const data = event.dataTransfer.getData("text/plain");
+        const draggedElement = document.getElementById(data);
+
+        // Only allow if the drop slot is empty
+        if (event.target.classList.contains('drop-slot') && event.target.children.length === 0) {
+            event.target.appendChild(draggedElement);
+            draggedElement.style.position = 'static'; // Ensure it's in flow
+            draggedElement.style.display = 'block'; // Ensure it's visible after dropping
+            draggedElement.classList.add('dropped'); // Mark as dropped
+        } else if (event.target.classList.contains('dropped')) { // Allow dropping on top of another dropped item to swap
+             const currentParent = draggedElement.parentNode;
+             const targetParent = event.target.parentNode;
+
+             currentParent.appendChild(event.target);
+             targetParent.appendChild(draggedElement);
+        } else {
+             // If dropping on a non-empty slot or non-slot, return to responses list
+             responsesList.appendChild(draggedElement);
+        }
+    }
+
+    function checkMatches() {
+        let allCorrect = true;
+        totalMatchingPairsAnswered = 0; // Reset count for re-check
+        document.querySelectorAll(".drop-slot").forEach(slot => {
+            const expectedResponse = slot.getAttribute("data-response");
+            const droppedElement = slot.querySelector('.draggable-item');
+            
+            // Clear previous feedback classes
+            slot.classList.remove("correct-match", "incorrect-match");
+
+            if (droppedElement) {
+                const selectedResponse = droppedElement.textContent.trim();
+                if (selectedResponse === expectedResponse) {
+                    slot.classList.add("correct-match");
+                    droppedElement.classList.add("correct-item");
+                    droppedElement.classList.remove("incorrect-item");
+                    totalMatchingPairsAnswered++; // Count correctly matched pair
+                } else {
+                    slot.classList.add("incorrect-match");
+                    droppedElement.classList.add("incorrect-item");
+                    droppedElement.classList.remove("correct-item");
+                    allCorrect = false;
+                }
+            } else {
+                // If nothing is dropped, it's incorrect (or at least incomplete)
+                slot.classList.add("incorrect-match");
+                allCorrect = false;
+            }
+        });
+
+        if (allCorrect) {
+            // Disable all matching elements if everything is correct
+            document.querySelectorAll(".draggable-item").forEach(item => item.draggable = false);
+            document.querySelectorAll(".drop-slot").forEach(slot => {
+                slot.ondrop = null;
+                slot.ondragover = null;
+            });
+            // new Audio('/static/sounds/activity_complete.mp3').play(); // Uncomment if you have audio
+        } else {
+            // new Audio('/static/sounds/try_again.mp3').play(); // Uncomment for partial incorrect feedback
+        }
+        checkOverallCompletion();
+    }
+
+    function resetGame() {
+        document.querySelectorAll(".drop-slot").forEach(slot => {
+            slot.innerHTML = 'Drag & Drop Here'; // Reset text
+            slot.classList.remove("correct-match", "incorrect-match", "drop-hover");
+            slot.ondrop = drop; // Re-enable drop functionality
+            slot.ondragover = allowDrop;
+        });
+        responsesList.innerHTML = initialResponsesHtml; // Restore initial responses
+        document.querySelectorAll(".draggable-item").forEach(item => {
+            item.draggable = true; // Re-enable dragging
+            item.classList.remove("correct-item", "incorrect-item", "dropped");
+            item.style.display = 'block'; // Ensure visibility
+        });
+        totalMatchingPairsAnswered = 0; // Reset count
+        checkOverallCompletion(); // Re-check overall completion state
+    }
+
+    // --- Overall Completion Check ---
+    function checkOverallCompletion() {
+        if (totalTrueFalseAnswered === totalTrueFalseQuestions && totalMatchingPairsAnswered === totalMatchingPairsQuestions) {
+            setTimeout(() => {
+                $('.completion-message').fadeIn(1000);
+                createConfetti();
+            }, 700);
+        } else {
+            $('.completion-message').fadeOut(300); // Hide if conditions no longer met
+        }
+    }
+
+    // Simple confetti effect (reused from previous template)
+    function createConfetti() {
+        const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd'];
+        for (let i = 0; i < 50; i++) {
+            setTimeout(() => {
+                const confetti = $('<div class="confetti">🎊</div>');
+                confetti.css({
+                    position: 'fixed',
+                    top: '-10px',
+                    left: Math.random() * 100 + '%',
+                    zIndex: 9999,
+                    fontSize: Math.random() * 20 + 15 + 'px',
+                    animation: `confetti-fall ${Math.random() * 3 + 2}s linear forwards`
+                });
+                $('body').append(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }, i * 100);
+        }
+    }
+
+    // Initialize activities on document ready
+    $(document).ready(function () {
+        loadResponses(); // Load matching pairs responses
+        document.querySelectorAll(".drop-slot").forEach(slot => {
+            slot.addEventListener('dragleave', leaveDrop);
+        });
+    });
+</script>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    /* General Styling */
+    body {
+        min-height: 100vh;
+        font-family: 'Poppins', sans-serif;
+        background: #f0f2f5; /* Light background */
+    }
+
+    .section-padding {
+        padding-top: 80px;
+        padding-bottom: 80px;
+    }
+
+    /* Header Styling (Reading) */
+    .reading-header {
+        background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); /* Soft, inviting gradient */
+        padding: 40px;
+        border-radius: 25px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .reading-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 10px,
+            rgba(255,255,255,0.1) 10px,
+            rgba(255,255,255,0.1) 20px
+        );
+        animation: float 20s linear infinite;
+    }
+
+    .reading-title {
+        font-family: 'Fredoka One', cursive;
+        font-size: 3rem;
+        color: #2c3e50;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 2;
+    }
+
+    .category-badge {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255,255,255,0.9);
+        padding: 12px 25px;
+        border-radius: 50px;
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 1.1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 2;
+    }
+
+    .badge-icon {
+        margin-right: 8px;
+        font-size: 1.3rem;
+    }
+
+    .reading-subtitle {
+        font-size: 1.2rem;
+        color: #34495e;
+        margin-top: 15px;
+        font-weight: 500;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Main Reading Content Card */
+    .main-reading-card {
+        background: linear-gradient(145deg, #ffffff, #f8f9fa);
+        border-radius: 25px;
+        padding: 40px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .main-reading-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+    }
+
+    .reading-media-wrapper {
+        text-align: center;
+    }
+
+    .reading-image {
+        width: 100%;
+        max-height: 350px; /* Max height for the image */
+        object-fit: contain; /* Maintain aspect ratio without cropping */
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        background-color: #fff; /* Ensure white background for images with transparency */
+        padding: 10px;
+    }
+
+    .audio-player {
+        width: 100%;
+        max-width: 400px; /* Limit audio player width */
+        margin: 20px auto 0;
+        display: block;
+    }
+
+    .reading-text-content {
+        padding-left: 20px; /* Spacing for the text next to image */
+    }
+
+    .reading-section-title {
+        font-family: 'Fredoka One', cursive;
+        font-size: 2rem;
+        color: #2c3e50;
+        margin-bottom: 20px;
+    }
+
+    .reading-paragraph {
+        font-size: 1.1rem;
+        line-height: 1.7;
+        color: #34495e;
+        margin-bottom: 15px;
+    }
+
+    /* Section Divider */
+    .section-divider {
+        border: none;
+        border-top: 3px dashed #bbdefb; /* Light blue dashed line */
+        margin: 50px 0;
+        opacity: 0.7;
+    }
+
+    .activity-heading {
+        font-family: 'Fredoka One', cursive;
+        font-size: 2.2rem;
+        color: #2c3e50;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+    }
+
+    /* True/False Activity Styling */
+    .true-false-card {
+        background: linear-gradient(145deg, #ffffff, #f8f9fa);
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        border: 3px solid transparent; /* For feedback border */
+    }
+
+    .true-false-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+    }
+
+    .true-false-card.correct-activity-card {
+        border-color: #28a745;
+        animation: pulse-green 0.6s ease;
+    }
+
+    .true-false-card.incorrect-activity-card {
+        border-color: #dc3545;
+        animation: shake 0.6s ease;
+    }
+
+    .true-false-card .question-number {
+        position: absolute;
+        top: -10px;
+        right: 15px;
+        z-index: 10;
+    }
+
+    .true-false-card .number-circle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        color: white;
+        border-radius: 50%;
+        font-weight: bold;
+        font-size: 1.1rem;
+        box-shadow: 0 3px 10px rgba(238, 90, 36, 0.3);
+        font-family: 'Fredoka One', cursive;
+    }
+
+    .true-false-statement {
+        font-size: 1.2rem;
+        color: #2c3e50;
+        margin-bottom: 25px;
+        font-weight: 500;
+        line-height: 1.5;
+    }
+
+    .btn-interactive-tf {
+        background-color: #e3f2fd; /* Light blue */
+        color: #2196f3;
+        border: 2px solid #90caf9;
+        border-radius: 30px;
+        padding: 12px 30px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        position: relative;
+        overflow: hidden; /* For feedback icons */
+    }
+
+    .btn-interactive-tf:hover {
+        background-color: #bbdefb;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-interactive-tf:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .btn-interactive-tf.btn-success-active {
+        background-color: #28a745 !important;
+        border-color: #218838 !important;
+        color: white !important;
+        pointer-events: none; /* Disable after correct selection */
+    }
+
+    .btn-interactive-tf.btn-danger-active {
+        background-color: #dc3545 !important;
+        border-color: #c82333 !important;
+        color: white !important;
+        pointer-events: none; /* Disable after selection */
+    }
+
+    .feedback-icon {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%) translateX(-20px); /* Initially off-screen */
+        font-size: 1.5rem;
+        opacity: 0;
+        transition: transform 0.3s ease, opacity 0.3s ease;
+        right: 15px; /* Position on the right */
+    }
+
+    .btn-interactive-tf.btn-success-active .check-icon {
+        transform: translateY(-50%) translateX(0); /* Slide in */
+        opacity: 1;
+    }
+
+    .btn-interactive-tf.btn-danger-active .cross-icon {
+        transform: translateY(-50%) translateX(0); /* Slide in */
+        opacity: 1;
+    }
+
+    /* Matching Pairs Activity Styling */
+    .matching-container {
+        background: linear-gradient(145deg, #ffffff, #f8f9fa);
+        border-radius: 25px;
+        padding: 40px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .matching-container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+    }
+
+    .matching-box {
+        background-color: #e9ecef;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        min-height: 300px;
+    }
+
+    .box-title {
+        font-family: 'Fredoka One', cursive;
+        font-size: 1.8rem;
+        color: #34495e;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    .list-group-matching {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .list-group-item-matching {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #f8f9fa;
+        border: 2px solid #dee2e6;
+        border-radius: 12px;
+        padding: 15px 20px;
+        margin-bottom: 15px;
+        font-size: 1.1rem;
+        color: #2c3e50;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        transition: all 0.2s ease;
+    }
+
+    .question-text {
+        flex: 1;
+        margin-right: 15px;
+        font-weight: 500;
+    }
+
+    .drop-slot {
+        flex-shrink: 0;
+        width: 150px; /* Fixed width for consistency */
+        min-height: 40px; /* Minimum height */
+        border: 2px dashed #90caf9; /* Light blue dashed border */
+        border-radius: 8px;
+        background-color: #e3f2fd; /* Light blue background */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 0.95rem;
+        color: #6c757d;
+        transition: all 0.2s ease;
+        overflow: hidden; /* Ensure dropped item fits */
+    }
+
+    .drop-slot.drop-hover {
+        background-color: #c2e9fb; /* Lighter blue on hover */
+        border-color: #4fc3f7;
+        transform: scale(1.02);
+    }
+
+    .drop-slot.correct-match {
+        background-color: #d4edda; /* Light green */
+        border-color: #28a745; /* Green */
+        color: #155724;
+        animation: pulse-green 0.5s ease;
+    }
+
+    .drop-slot.incorrect-match {
+        background-color: #f8d7da; /* Light red */
+        border-color: #dc3545; /* Red */
+        color: #721c24;
+        animation: shake 0.5s ease;
+    }
+
+    .draggable-item {
+        background-color: #ffe0b2; /* Light orange for draggable items */
+        color: #e65100;
+        border: 2px solid #ffcc80;
+        border-radius: 10px;
+        padding: 10px 15px;
+        font-weight: 600;
+        cursor: grab;
+        margin: 8px; /* Margin for spacing in the responses list */
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: all 0.2s ease;
+        display: inline-block; /* For wrapping in responses list */
+    }
+
+    .draggable-item:hover {
+        background-color: #ffd180;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .draggable-item.dragging {
+        opacity: 0.5;
+        border-style: dashed;
+        transform: scale(0.95);
+    }
+
+    .draggable-item.dropped {
+        cursor: default; /* Change cursor after dropping */
+        box-shadow: none; /* Remove extra shadow */
+        margin: 0; /* No margin when inside slot */
+    }
+
+    .draggable-item.correct-item {
+        background-color: #28a745;
+        border-color: #218838;
+        color: white;
+        pointer-events: none; /* Make non-draggable once correctly placed */
+    }
+
+    .draggable-item.incorrect-item {
+        background-color: #dc3545;
+        border-color: #c82333;
+        color: white;
+    }
+
+    .flex-wrap-draggables {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center; /* Center draggable items */
+    }
+
+    .matching-actions {
+        margin-top: 30px;
+    }
+
+    .btn-check-matches,
+    .btn-reset-matches {
+        padding: 12px 25px;
+        border-radius: 30px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-check-matches {
+        background-color: #4CAF50; /* Green */
+        color: white;
+        border: 2px solid #4CAF50;
+    }
+
+    .btn-check-matches:hover {
+        background-color: #45a049;
+        border-color: #45a049;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-reset-matches {
+        background-color: #6c757d; /* Gray */
+        color: white;
+        border: 2px solid #6c757d;
+    }
+
+    .btn-reset-matches:hover {
+        background-color: #5a6268;
+        border-color: #5a6268;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    /* Completion Message (reused) */
+    .completion-message {
+        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        padding: 40px;
+        border-radius: 25px;
+        text-align: center;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    }
+
+    .completion-message h2 {
+        font-family: 'Fredoka One', cursive;
+        font-size: 2.5rem;
+        color: #2c3e50;
+        margin-bottom: 15px;
+    }
+
+    .completion-message p {
+        font-size: 1.3rem;
+        color: #34495e;
+        margin-bottom: 20px;
+    }
+
+    .celebration-emojis {
+        font-size: 2rem;
+        letter-spacing: 10px;
+        animation: bounce 2s infinite;
+    }
+
+    /* Animations (reused) */
+    @keyframes float {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-20px) rotate(180deg); }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0) scale(1); }
+        40%, 43% { transform: translate3d(0,-15px,0) scale(1.1); }
+        70% { transform: translate3d(0,-7px,0) scale(1.05); }
+        90% { transform: translate3d(0,-2px,0) scale(1.02); }
+    }
+
+    @keyframes pulse-green {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.01); box-shadow: 0 0 15px rgba(40, 167, 69, 0.4); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    @keyframes confetti-fall {
+        0% {
+            transform: translateY(-100vh) rotate(0deg);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0;
+        }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 991px) {
+        .reading-text-content {
+            padding-left: 0; /* Remove left padding on smaller screens */
+            padding-top: 20px; /* Add top padding */
+        }
+    }
+
+    @media (max-width: 768px) {
+        .reading-title, .activity-heading {
+            font-size: 2.2rem;
+        }
+        .reading-subtitle, .true-false-statement, .reading-paragraph {
+            font-size: 1rem;
+        }
+        .main-reading-card, .true-false-card, .matching-container {
+            padding: 30px;
+        }
+        .btn-interactive-tf {
+            padding: 10px 20px;
+            font-size: 1rem;
+        }
+        .box-title {
+            font-size: 1.5rem;
+        }
+        .list-group-item-matching {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .drop-slot {
+            width: 100%; /* Full width on smaller screens */
+            margin-top: 10px;
+        }
+        .btn-check-matches, .btn-reset-matches {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .reading-header {
+            padding: 25px;
+        }
+        .reading-title {
+            font-size: 1.8rem;
+        }
+        .reading-image {
+            max-height: 250px;
+        }
+        .true-false-card {
+            padding: 20px;
+        }
+        .true-false-buttons button {
+            width: 100%;
+            margin-right: 0 !important;
+            margin-bottom: 10px;
+        }
+        .matching-container {
+            padding: 25px;
+        }
+    }
+</style>
+
+{% endblock %}

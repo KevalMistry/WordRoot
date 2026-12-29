@@ -1,0 +1,472 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}
+{{ phase.phase|learner_label }} - WordRoots
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<style>
+    /* General Section Styling */
+    .program-details-section {
+        padding: 60px 0; /* Ample vertical padding */
+        background-color: #f7f9fc; /* A very light, soft background */
+    }
+
+    /* Main Title Styling */
+    .main-activity-title {
+        font-size: 3.8rem;
+        font-weight: 800;
+        color: #311b92; /* Deep purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.15);
+        margin-bottom: 60px;
+        letter-spacing: 1px;
+    }
+
+    /* Phase For Section Title */
+    .phase-for-section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #6200ea; /* Brighter purple */
+        margin-bottom: 40px;
+        position: relative;
+        padding-bottom: 10px;
+    }
+    .phase-for-section-title::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: 80px;
+        height: 4px;
+        background-color: #7c4dff; /* Accent purple */
+        border-radius: 2px;
+    }
+
+    /* Word List Buttons */
+    .word-list-button {
+        background-color: #e3f2fd; /* Light blue */
+        border: 1px solid #90caf9; /* Medium blue border */
+        color: #1a237e; /* Dark blue text */
+        font-size: 1rem;
+        padding: 8px 15px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        font-weight: 600;
+    }
+    .word-list-button:hover:not(:disabled) {
+        background-color: #bbdefb;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    .word-list-button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        background-color: #e0e0e0;
+        color: #757575;
+    }
+    .word-list-button svg {
+        fill: currentColor;
+    }
+
+    /* Word Card for Activity */
+    .activity-word-card {
+        background-color: #ffffff;
+        width: 100%;
+        padding: 25px; /* More internal padding */
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08); /* Stronger shadow */
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex; /* Flex container for content */
+        flex-direction: column; /* Stack image and word container */
+        align-items: center; /* Center horizontally */
+        height: 100%; /* Ensure cards fill height in a row */
+    }
+    .activity-word-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .activity-word-card img {
+        max-width: 100%;
+        height: 120px; /* Fixed height for consistency */
+        object-fit: contain; /* Ensure image fits without distortion */
+        border-radius: 10px;
+        margin-bottom: 20px; /* Space below image */
+        border: 1px solid #e0e0e0;
+    }
+
+    .word-input-container {
+        display: flex;
+        gap: 5px; /* More space between letters/inputs */
+        justify-content: center;
+        font-size: 1.7rem; /* Larger font size for the whole word display */
+        font-weight: bold;
+        color: #424242;
+        flex-wrap: wrap; /* Allow wrapping on small screens */
+        align-items: center; /* Center vertically */
+    }
+
+    .consonant {
+        padding: 4px 2px; /* Adjusted padding */
+        text-transform: uppercase; /* Ensure consonants are uppercase */
+        user-select: none; /* Prevent selection */
+        line-height: 1; /* Align with input height */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 25px; /* Minimum width for consistency */
+    }
+
+    .vowel-input {
+        width: 2.5rem; /* Slightly larger input fields */
+        height: 2.5rem; /* Make height equal to width for square inputs */
+        text-align: center;
+        font-size: 1.7rem; /* Larger font for input */
+        font-weight: bold;
+        border: 2px solid #bdbdbd; /* Softer border color */
+        border-radius: 8px; /* Slightly more rounded */
+        background-color: #f5f5f5; /* Light grey background */
+        transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+        text-transform: lowercase; /* Ensure typed vowels are lowercase */
+        outline: none; /* Remove default outline on focus */
+        color: #333;
+        text-transform:uppercase!important
+    }
+
+    .vowel-input:focus {
+        border-color: #6200ea; /* Highlight on focus */
+        box-shadow: 0 0 0 0.25rem rgba(98, 0, 234, 0.25);
+        background-color: #ffffff;
+    }
+
+    .vowel-input.correct {
+        border-color: #4CAF50 !important; /* Green */
+        background-color: #e8f5e9 !important; /* Light green */
+        color: #2e7d32 !important; /* Dark green text */
+    }
+
+    .vowel-input.incorrect {
+        border-color: #F44336 !important; /* Red */
+        background-color: #ffebee !important; /* Light red */
+        color: #c62828 !important; /* Dark red text */
+        animation: shake 0.5s; /* Shake animation for incorrect */
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    /* No content message */
+    .no-content-message {
+        font-size: 1.3rem;
+        color: #6c757d;
+        margin-top: 40px;
+        padding: 20px;
+        background-color: #f1f1f1;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .main-activity-title {
+            font-size: 3rem;
+            margin-bottom: 50px;
+        }
+        .phase-for-section-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .word-list-button {
+            font-size: 0.95rem;
+            padding: 7px 12px;
+        }
+        .activity-word-card {
+            padding: 20px;
+        }
+        .activity-word-card img {
+            height: 100px;
+            margin-bottom: 15px;
+        }
+        .word-input-container {
+            font-size: 1.8rem;
+            gap: 6px;
+        }
+        .consonant {
+            min-width: 30px;
+        }
+        .vowel-input {
+            width: 2.8rem;
+            height: 2.8rem;
+            font-size: 1.8rem;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .main-activity-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+        .phase-for-section-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+        }
+        .word-list-button {
+            font-size: 0.9rem;
+            padding: 6px 10px;
+            gap: 4px;
+        }
+        .list-inline {
+            text-align: center; /* Center word list buttons on small screens */
+        }
+        .activity-word-card {
+            padding: 15px;
+        }
+        .activity-word-card img {
+            height: 80px;
+            width: 80px;
+            margin-bottom: 10px;
+        }
+        .word-input-container {
+            font-size: 1.5rem;
+            gap: 5px;
+        }
+        .consonant {
+            min-width: 25px;
+        }
+        .vowel-input {
+            width: 2.5rem;
+            height: 2.5rem;
+            font-size: 1.5rem;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .main-activity-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .phase-for-section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .word-input-container {
+            font-size: 1.3rem;
+            gap: 4px;
+        }
+        .consonant {
+            min-width: 20px;
+        }
+        .vowel-input {
+            width: 2.2rem;
+            height: 2.2rem;
+            font-size: 1.3rem;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container p-4">
+        <h1 class="display-4 fw-bold text-center mb-5 main-activity-title">{{ phase.phase|learner_label }} Adventure</h1>
+
+        {% if phase_fors %}
+            {% for phase_for in phase_fors %}
+                <div class="mb-5 phase-for-section" data-phase-for-id="{{ phase_for.id }}">
+                    <h2 class="h3 fw-semibold text-center phase-for-section-title mb-4">
+                        {{ phase_for.name }}
+                    </h2>
+
+                    {# List of words for this phase_for #}
+                    {% with current_phase_words=phase_words|filter_by_phase_for:phase_for %}
+                    {% if current_phase_words %}
+                    <div class="text-center mb-4">
+                        <p class="lead mb-3">Listen to the words in this section:</p>
+                        <ul class="list-inline d-flex flex-wrap justify-content-center">
+                            {% for word in current_phase_words %}
+                                <li class="list-inline-item me-2 mb-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-primary word-list-button"
+                                        data-audio-url="{{ word.audio.url }}"
+                                        {% if not word.audio %}disabled{% endif %}
+                                    >
+                                        {{ word.word }}
+                                        {% if word.audio %}
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-volume-up ms-2" viewBox="0 0 16 16">
+                                                <path d="M11.536 14.01a.5.5 0 0 1-.536-.406l-.396-2.462a.5.5 0 0 1 .25-.524l1.958-1.276a.5.5 0 0 1 .68.685l-1.73 2.15.416 2.28a.5.5 0 0 1-.142.05z"/>
+                                                <path d="M6.717 6.62 3.89 8.374a.5.5 0 0 1-.8-.4V7.732a.5.5 0 0 1 .8-.4l2.826 1.754a.5.5 0 0 1 .092.734z"/>
+                                                <path d="M8 3.5v9a1 1 0 0 1-1.555.832L3.172 11.5H2a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1.172l3.273-1.832A1 1 0 0 1 8 3.5z"/>
+                                            </svg>
+                                        {% endif %}
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    {# Activity cards for this phase_for #}
+                    <div class="row g-4 mb-4 justify-content-center">
+                        {% for word in current_phase_words %}
+                            <div class="col-sm-6 col-md-6 col-lg-4 col-6 d-flex"> {# d-flex for equal height cards #}
+                                <div class="card p-3 shadow-sm activity-word-card">
+                                    {% if word.image %}
+                                        <img src="{{ word.image.url }}" alt="{{ word.word }}" class="img-fluid rounded mb-2">
+                                    {% endif %}
+                                    <div class="word-input-container" data-word="{{ word.word|lower }}">
+    {% for letter in word.word %}
+        <span class="letter">{{ letter|upper }}</span>
+    {% endfor %}
+</div>
+
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                        <p class="text-center text-muted no-content-message">No words found for the <strong>{{ phase_for.name|learner_label }}</strong> section in {{ phase.phase|learner_label }}.</p>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-center text-muted no-content-message">No sections found for <strong>{{ phase.phase|learner_label }}</strong> yet.</p>
+        {% endif %}
+    </div>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll(".word-input-container").forEach(container => {
+        const letters = container.querySelectorAll(".letter");
+        const wordLength = letters.length;
+
+        // pick 1–2 random indices to hide
+        let hideCount = Math.min(2, wordLength); 
+        let indices = [];
+        while (indices.length < hideCount) {
+            let r = Math.floor(Math.random() * wordLength);
+            if (!indices.includes(r)) indices.push(r);
+        }
+
+        // replace chosen letters with input
+        indices.forEach(i => {
+            const letter = letters[i].textContent.toLowerCase();
+            letters[i].outerHTML = `
+                <input type="text" 
+                       class="vowel-input" 
+                       maxlength="1" size="1"
+                       data-letter="${letter}"
+                       autocomplete="off" spellcheck="false">
+            `;
+        });
+    });
+});
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Audio Playback ---
+        document.querySelectorAll('button[data-audio-url]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const audioUrl = btn.getAttribute('data-audio-url');
+                if (audioUrl) {
+                    const audio = new Audio(audioUrl);
+                    btn.disabled = true; // Disable button while playing
+                    // Optionally add a playing class for visual feedback
+                    btn.classList.add('playing-audio');
+
+                    audio.play().catch(e => {
+                        console.error("Audio playback failed:", e);
+                        btn.disabled = false;
+                        btn.classList.remove('playing-audio');
+                    });
+
+                    audio.onended = () => {
+                        btn.disabled = false;
+                        btn.classList.remove('playing-audio');
+                    };
+                }
+            });
+        });
+
+        // --- Vowel Input Logic ---
+        const inputs = document.querySelectorAll('.vowel-input');
+
+        inputs.forEach(input => {
+            let previousValue = ''; // Store previous value to detect backspace/delete
+
+            // Listen for input changes
+            input.addEventListener('input', (e) => {
+                const expected = input.dataset.letter.toLowerCase();
+                let entered = input.value.toLowerCase();
+
+                // Handle multiple characters if user pastes, take only the first
+                if (entered.length > 1) {
+                    entered = entered[0];
+                    input.value = entered; // Set input value to only the first character
+                }
+
+                if (entered === expected) {
+                    input.classList.add('correct');
+                    input.classList.remove('incorrect');
+                    input.disabled = true; // Disable after correct input
+                    // Automatically move to the next input, if available
+                    const nextInput = input.nextElementSibling;
+                    if (nextInput && nextInput.classList.contains('vowel-input') && !nextInput.disabled) {
+                        nextInput.focus();
+                    }
+                } else if (entered.length === 1) {
+                    input.classList.add('incorrect');
+                    input.classList.remove('correct');
+                    // Automatically clear incorrect input after a short delay
+                    setTimeout(() => {
+                        input.value = '';
+                        input.classList.remove('incorrect');
+                    }, 800); // Clear after 0.8 seconds
+                } else {
+                    // Input cleared
+                    input.classList.remove('correct', 'incorrect');
+                }
+                previousValue = entered; // Update previous value
+            });
+
+            // Handle backspace/delete on empty input to move to previous
+            input.addEventListener('keydown', e => {
+                if ((e.key === 'Backspace' || e.key === 'Delete') && input.value === '') {
+                    e.preventDefault(); // Prevent default backspace behavior
+                    const prevInput = input.previousElementSibling;
+                    if (prevInput && prevInput.classList.contains('vowel-input')) {
+                        prevInput.disabled = false; // Re-enable previous input
+                        prevInput.value = ''; // Clear its content
+                        prevInput.classList.remove('correct', 'incorrect');
+                        prevInput.focus();
+                    } else if (prevInput && !prevInput.classList.contains('vowel-input')) {
+                        // If previous is a consonant, find the vowel input before it
+                        let sibling = prevInput;
+                        while (sibling) {
+                            sibling = sibling.previousElementSibling;
+                            if (sibling && sibling.classList.contains('vowel-input')) {
+                                sibling.disabled = false;
+                                sibling.value = '';
+                                sibling.classList.remove('correct', 'incorrect');
+                                sibling.focus();
+                                break;
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}

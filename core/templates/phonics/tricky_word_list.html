@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Tricky Words
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %} {# Keep this if you use custom filters elsewhere #}
+
+{# Tailwind CSS is usually included in the base template or via a build process. #}
+{# Including it here directly might load it multiple times if in base.html. #}
+{# If it's a small project, it's fine, but consider global inclusion. #}
+{# <script src="https://cdn.tailwindcss.com"></script> #}
+
+<style>
+    /* General Section Styling */
+    .program-details-section {
+        padding: 60px 0; /* More vertical padding */
+        background-color: #fcfcfc; /* A very light, clean background */
+    }
+
+    /* Main Title Styling */
+    .main-tricky-words-title {
+        font-size: 3.8rem; /* Larger font size */
+        font-weight: 800; /* Extra bold */
+        color: #e91e63; /* Pink color, visually distinct for "tricky" */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.15); /* Soft, pronounced shadow */
+        margin-bottom: 60px; /* More space below the title */
+        letter-spacing: 1px;
+    }
+
+    /* Word Card Styling */
+    .word-card {
+        background-color: #ffffff; /* White background for the card */
+        padding: 25px; /* More padding inside the card */
+        border-radius: 15px; /* More rounded corners */
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); /* Softer shadow */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s ease, box-shadow 0.2s ease; /* Smooth transitions */
+        border: 1px solid #f0f0f0; /* Subtle border */
+    }
+
+    .word-card:hover {
+        transform: translateY(-5px); /* Lift effect on hover */
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12); /* Stronger shadow on hover */
+    }
+
+    .word-text {
+        font-size: 2.2rem; /* Larger font for the word itself */
+        font-weight: 700;
+        color: #424242; /* Dark grey for text */
+        text-transform: capitalize; /* Ensure consistency */
+        flex-grow: 1; /* Allow text to take available space */
+        text-align: left; /* Align text to the left within its flex item */
+        margin-right: 15px; /* Space between word and button */
+    }
+
+    /* Play Button Styling */
+    .play-audio-btn {
+        background-color: #ff5722; /* Orange color */
+        border: none; /* No border */
+        color: #ffffff; /* White text */
+        padding: 12px 25px; /* Larger padding for a more prominent button */
+        border-radius: 30px; /* Pill shape */
+        font-size: 1.1rem; /* Larger font for button text */
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px; /* Space between icon and text */
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .play-audio-btn:hover {
+        background-color: #f44336; /* Redder orange on hover */
+        transform: translateY(-2px); /* Slight lift */
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .play-audio-btn:active {
+        transform: translateY(0); /* Return to normal on click */
+        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .play-audio-btn:disabled {
+        background-color: #cccccc; /* Greyed out when disabled */
+        cursor: not-allowed;
+        box-shadow: none;
+        opacity: 0.7;
+    }
+
+    /* SVG Icon within Button */
+    .play-audio-btn svg {
+        fill: currentColor; /* Inherit color from button text */
+        transition: transform 0.1s ease;
+    }
+
+    /* Playing state for button (JavaScript controlled) */
+    .play-audio-btn.playing svg {
+        animation: pulse 1s infinite; /* Simple pulse animation */
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+    /* Empty State Message */
+    .no-tricky-words {
+        font-size: 1.3rem;
+        color: #6c757d;
+        margin-top: 40px;
+        padding: 20px;
+        background-color: #f1f1f1;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .main-tricky-words-title {
+            font-size: 3rem;
+            margin-bottom: 50px;
+        }
+        .word-card {
+            padding: 20px;
+            border-radius: 12px;
+        }
+        .word-text {
+            font-size: 1.8rem;
+        }
+        .play-audio-btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+        }
+        .play-audio-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .main-tricky-words-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+        .word-card {
+            padding: 15px;
+            border-radius: 10px;
+            flex-direction: column; /* Stack word and button vertically */
+            align-items: flex-start; /* Align text to left */
+        }
+        .word-text {
+            font-size: 1.6rem;
+            margin-bottom: 15px; /* Space below word */
+            margin-right: 0; /* Remove horizontal margin */
+            width: 100%; /* Take full width */
+        }
+        .play-audio-btn {
+            font-size: 0.95rem;
+            padding: 8px 18px;
+            width: 100%; /* Make button full width */
+            justify-content: center; /* Center content in full-width button */
+        }
+        .play-audio-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .main-tricky-words-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        .word-card {
+            padding: 12px;
+        }
+        .word-text {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+        .play-audio-btn {
+            font-size: 0.9rem;
+            padding: 7px 15px;
+        }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container mx-auto p-4">
+        <h1 class="display-4 fw-bold text-center mb-5 main-tricky-words-title">Tricky Words List</h1>
+
+        {% if tricky_words %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4"> {# Adjusted columns for better grid flow #}
+            {% for word in tricky_words %}
+                <div class="col"> {# Bootstrap's 'col' handles responsive sizing #}
+                    <div class="word-card">
+                        <p class="mb-0 word-text">{{ word.word }}</p>
+                        {% if word.audio %}
+                            <button
+                                type="button"
+                                class="play-audio-btn"
+                                data-audio-url="{{ word.audio.url }}"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-volume-up" viewBox="0 0 16 16">
+                                    <path d="M11.536 14.01a.5.5 0 0 1-.536-.406l-.396-2.462a.5.5 0 0 1 .25-.524l1.958-1.276a.5.5 0 0 1 .68.685l-1.73 2.15.416 2.28a.5.5 0 0 1-.142.05z"/>
+                                    <path d="M6.717 6.62 3.89 8.374a.5.5 0 0 1-.8-.4V7.732a.5.5 0 0 1 .8-.4l2.826 1.754a.5.5 0 0 1 .092.734z"/>
+                                    <path d="M8 3.5v9a1 1 0 0 1-1.555.832L3.172 11.5H2a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1.172l3.273-1.832A1 1 0 0 1 8 3.5z"/>
+                                </svg>
+                                Play
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            <p class="text-center text-muted mt-4 no-tricky-words">
+                No tricky words are currently available. Please check back later!
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.play-audio-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const audioUrl = button.getAttribute('data-audio-url');
+                if (audioUrl) {
+                    const audio = new Audio(audioUrl);
+
+                    // Disable button and add 'playing' class
+                    button.disabled = true;
+                    button.classList.add('playing');
+
+                    audio.play().catch(e => {
+                        console.error("Audio playback failed:", e);
+                        // Re-enable button and remove 'playing' class if playback fails
+                        button.disabled = false;
+                        button.classList.remove('playing');
+                    });
+
+                    // Re-enable button and remove 'playing' class when audio ends
+                    audio.onended = () => {
+                        button.disabled = false;
+                        button.classList.remove('playing');
+                    };
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}

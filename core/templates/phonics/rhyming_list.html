@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Rhyming Activity - {{ level|title }}
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    /* Custom CSS for finer control and animations not easily done with only Tailwind classes */
+
+    .program-details-section {
+        padding: 60px 0;
+        background-color: #fcfcfc;
+    }
+
+    .main-rhyming-title {
+        font-size: 3.8rem;
+        font-weight: 800;
+        color: #8e24aa; /* Deep purple */
+        text-shadow: 2px 4px 6px rgba(0, 0, 0, 0.15);
+        margin-bottom: 60px;
+        letter-spacing: 1px;
+    }
+
+    .rhyme-type-heading {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #ab47bc; /* Medium purple */
+        margin-bottom: 40px;
+        position: relative;
+        padding-bottom: 10px;
+    }
+    .rhyme-type-heading::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: 100px;
+        height: 5px;
+        background-color: #ce93d8; /* Light purple accent */
+        border-radius: 3px;
+    }
+
+    .drop-zone-name {
+        font-size: 1.8rem;
+        font-weight: 600;
+        color: #4a148c; /* Darker purple */
+        margin-bottom: 15px;
+    }
+
+    /* Draggable Word Styles */
+    .word-draggable {
+        background-color: #ffe0b2; /* Light orange/peach */
+        color: #e65100; /* Dark orange */
+        border: 2px solid #ffcc80; /* Lighter orange border */
+        padding: 12px 20px;
+        border-radius: 9999px; /* Full pill shape */
+        font-size: 1.1rem;
+        font-weight: 600;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+        cursor: grab;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        display: inline-flex; /* For content alignment */
+        align-items: center;
+        gap: 8px; /* Space between text and button */
+        user-select: none; /* Prevent text selection during drag */
+    }
+
+    .word-draggable:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        background-color: #ffdab3; /* Slightly darker on hover */
+    }
+
+    .word-draggable.is-dragging {
+        opacity: 0.5;
+        border-style: dashed;
+        background-color: #ffecb3;
+    }
+
+    .word-draggable.is-incorrect {
+        animation: shake 0.5s;
+        border-color: #ef5350; /* Red */
+        background-color: #ffebee; /* Light red */
+        color: #c62828; /* Dark red text */
+    }
+
+    .word-draggable .audio-button {
+        background-color: #673ab7; /* Deep purple */
+        color: white;
+        padding: 6px 10px;
+        border-radius: 9999px;
+        font-size: 0.85rem;
+        transition: background-color 0.2s ease;
+    }
+    .word-draggable .audio-button:hover {
+        background-color: #5e35b1;
+    }
+    .word-draggable .audio-button.playing {
+        background-color: #4527a0;
+        animation: pulse 1s infinite;
+    }
+
+    /* Drop Zone Styles */
+    .rhyme-drop-zone {
+        background-color: #f3e5f5; /* Very light purple */
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        border: 3px dashed #ce93d8; /* Light purple dashed border */
+        min-height: 180px; /* More space for dropped words */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.2s ease;
+    }
+
+    .rhyme-drop-zone.drag-over {
+        border-color: #8e24aa; /* Darker purple on drag over */
+        background-color: #e1bee7; /* Slightly darker background */
+        box-shadow: 0 0 20px rgba(142, 36, 170, 0.2);
+    }
+
+    .rhyme-drop-zone .dropped-word-list {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px; /* Space between dropped words */
+        margin-top: 15px; /* Space below heading */
+        width: 100%; /* Take full width of drop zone */
+    }
+
+    /* Style for words once dropped */
+    .dropped-word {
+        background-color: #e0f2f7; /* Light blue for dropped words */
+        color: #01579b; /* Dark blue text */
+        border: 1px solid #81d4fa; /* Lighter blue border */
+        padding: 8px 15px;
+        border-radius: 9999px;
+        font-size: 1rem;
+        font-weight: 500;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .dropped-word .audio-button {
+        background-color: #0277bd; /* Darker blue for audio button */
+    }
+    .dropped-word .audio-button:hover {
+        background-color: #01579b;
+    }
+
+    /* Animations */
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+        20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+    /* No content messages */
+    .no-content-message {
+        font-size: 1.3rem;
+        color: #6c757d;
+        margin-top: 40px;
+        padding: 20px;
+        background-color: #f1f1f1;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .main-rhyming-title { font-size: 3rem; margin-bottom: 50px; }
+        .rhyme-type-heading { font-size: 2rem; margin-bottom: 30px; }
+        .drop-zone-name { font-size: 1.6rem; }
+        .word-draggable { padding: 10px 18px; font-size: 1rem; }
+        .word-draggable .audio-button { padding: 5px 8px; font-size: 0.8rem; }
+        .rhyme-drop-zone { min-height: 150px; padding: 15px; }
+        .dropped-word { padding: 7px 12px; font-size: 0.9rem; }
+    }
+
+    @media (max-width: 767.98px) {
+        .main-rhyming-title { font-size: 2.5rem; margin-bottom: 40px; }
+        .rhyme-type-heading { font-size: 1.8rem; margin-bottom: 25px; }
+        .drop-zone-name { font-size: 1.4rem; }
+        .word-draggable { padding: 8px 15px; font-size: 0.9rem; }
+        .word-pool { justify-content: center; } /* Center words on smaller screens */
+        .rhyme-drop-zone { min-height: 120px; padding: 12px; }
+        .dropped-word-list { justify-content: center; }
+    }
+
+    @media (max-width: 575.98px) {
+        .main-rhyming-title { font-size: 2rem; margin-bottom: 30px; }
+        .rhyme-type-heading { font-size: 1.5rem; margin-bottom: 20px; }
+        .drop-zone-name { font-size: 1.2rem; }
+        .word-draggable { padding: 6px 12px; font-size: 0.85rem; gap: 6px; }
+        .word-draggable .audio-button { padding: 4px 7px; font-size: 0.75rem; }
+        .rhyme-drop-zone { min-height: 100px; padding: 10px; }
+        .dropped-word { padding: 5px 10px; font-size: 0.8rem; gap: 4px; }
+    }
+</style>
+
+<section class="program-details-section fix section-padding">
+    <div class="container-fluid mx-auto p-4">
+        <h1 class="text-center main-rhyming-title">Rhyming Activity - {{ level|title }}</h1>
+
+        {% if rhyming %}
+            {% for rhyme_obj in rhyming %}
+                <div class="mb-10 container text-center">
+                    <h2 class="rhyme-type-heading">{{ rhyme_obj.type }}</h2>
+
+                    {# Main Content Row: Drop Zones (Left) and Draggable Words (Right) #}
+                    <div class="row align-items-center mb-8 g-4">
+                        {# Left Column: Drop Zones #}
+                        <div class="col-12 col-lg-6">
+                            <div class="row g-3">
+                                {% with rhyming_for_categories=rhyming_for|filter_by_rhyme_type:rhyme_obj %}
+                                    {% for rf in rhyming_for_categories %}
+                                        <div class="col-12 col-sm-6 col-md-4">
+                                            <div
+                                                class="rhyme-drop-zone h-100 d-flex flex-column"
+                                                data-rhyming-for-id="{{ rf.id }}"
+                                                data-correct-words-count="0"
+                                                data-total-words-for-category="{{ rf.rhymingword_set.count }}"
+                                            >
+                                                <h3 class="drop-zone-name">{{ rf.name }}</h3>
+                                                <div class="dropped-word-list flex-grow-1">
+                                                    {# Words will be appended here via JavaScript #}
+                                                </div>
+                                                <div class="mt-auto pt-3 text-sm text-gray-500 status-message"></div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                {% endwith %}
+                            </div>
+                        </div>
+
+                        {# Right Column: Draggable Words #}
+                        <div class="col-12 col-lg-6">
+                            {% with current_rhyming_words=rhyming_words|filter_by_rhyme_type:rhyme_obj %}
+                                {% if current_rhyming_words %}
+                                    <p class="text-center text-lg text-gray-700 mb-4">
+                                        Drag these words into the correct boxes:
+                                    </p>
+                                    <div class="word-pool d-flex flex-wrap justify-content-center gap-3 mb-8">
+                                        {% for word in current_rhyming_words|shuffle %}
+                                            <div
+                                                class="word-draggable"
+                                                draggable="true"
+                                                id="word-{{ word.id }}"
+                                                data-word-id="{{ word.id }}"
+                                                data-rhyming-for-id="{{ word.rhyming_for.id }}"
+                                                data-word-text="{{ word.word }}"
+                                            >
+                                                {{ word.word }}
+                                                {% if word.audio %}
+                                                    <button
+                                                        type="button"
+                                                        onclick="playAudio('{{ word.audio.url }}', this)"
+                                                        class="audio-button"
+                                                        title="Play Sound"
+                                                    >
+                                                        🔊
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <p class="text-center text-gray-600 no-content-message">
+                                        No words available for the "{{ rhyme_obj.type }}" rhyming type.
+                                    </p>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+
+                    <hr class="my-10 border-gray-300">
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-center text-gray-600 no-content-message">
+                No rhyming categories found for the <strong>{{ level|title }}</strong> level.
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    // --- Audio Playback ---
+    function playAudio(url, button) {
+        const audio = new Audio(url);
+        if (button) {
+            button.disabled = true;
+            button.classList.add('playing');
+        }
+
+        audio.play().catch(e => {
+            console.error("Audio playback failed:", e);
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('playing');
+            }
+        });
+
+        audio.onended = () => {
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('playing');
+            }
+        };
+    }
+
+    // --- Drag and Drop Logic ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const allWords = document.querySelectorAll('.word-draggable');
+        const allDropZones = document.querySelectorAll('.rhyme-drop-zone');
+
+        let draggedItem = null; // Store the currently dragged element
+
+        // --- Draggable Events ---
+        allWords.forEach(word => {
+            word.addEventListener('dragstart', (e) => {
+                draggedItem = word;
+                e.dataTransfer.setData('text/plain', word.dataset.wordId);
+                // Set a custom drag image (optional, but makes drag feel more natural)
+                // e.dataTransfer.setDragImage(word, word.offsetWidth / 2, word.offsetHeight / 2);
+                setTimeout(() => {
+                    word.classList.add('is-dragging');
+                }, 0); // Add class after drag event starts
+            });
+
+            word.addEventListener('dragend', () => {
+                draggedItem.classList.remove('is-dragging');
+                draggedItem = null; // Clear dragged item
+            });
+        });
+
+        // --- Drop Zone Events ---
+        allDropZones.forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Allow drop
+                // Only highlight if a word is being dragged and it's not already dropped in this zone
+                if (draggedItem && !zone.querySelector(`[data-word-id="${draggedItem.dataset.wordId}"]`)) {
+                    zone.classList.add('drag-over');
+                }
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drag-over');
+            });
+
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+
+                const wordId = e.dataTransfer.getData('text/plain');
+                const droppedWordElement = document.getElementById(`word-${wordId}`);
+                if (!droppedWordElement) return; // Guard against multiple drops or missing element
+
+                const targetRhymingForId = zone.dataset.rhymingForId;
+                const wordRhymingForId = droppedWordElement.dataset.rhymingForId;
+                const droppedWordText = droppedWordElement.dataset.wordText;
+
+                const statusMessageElement = zone.querySelector('.status-message');
+
+                if (wordRhymingForId === targetRhymingForId) {
+                    // Correct drop
+                    const droppedWordContainer = zone.querySelector('.dropped-word-list');
+                    
+                    // Create a new styled element for the dropped word
+                    const newDroppedWord = document.createElement('div');
+                    newDroppedWord.classList.add('dropped-word', 'flex', 'items-center', 'gap-2'); // Tailwind classes
+                    newDroppedWord.setAttribute('data-word-id', wordId); // Keep data-id for reference
+
+                    newDroppedWord.innerHTML = `
+                        <span>${droppedWordText}</span>
+                        ${droppedWordElement.querySelector('.audio-button') ? `<button type="button" onclick="playAudio('${droppedWordElement.querySelector('.audio-button').getAttribute('onclick').replace("playAudio('", "").replace("', this)", "")}', this)" class="audio-button" title="Play Sound">🔊</button>` : ''}
+                    `;
+                    
+                    droppedWordContainer.appendChild(newDroppedWord);
+                    droppedWordElement.remove(); // Remove the original draggable word
+
+                    // Update correct count for the zone
+                    let correctCount = parseInt(zone.dataset.correctWordsCount);
+                    correctCount++;
+                    zone.dataset.correctWordsCount = correctCount;
+
+                    statusMessageElement.textContent = `Correct! ${correctCount} of ${zone.dataset.totalWordsForCategory} words matched.`;
+                    statusMessageElement.style.color = '#28a745'; // Green
+
+                    if (correctCount === parseInt(zone.dataset.totalWordsForCategory)) {
+                        statusMessageElement.textContent = `Excellent! All words for "${zone.querySelector('.drop-zone-name').textContent}" are matched!`;
+                        statusMessageElement.style.color = '#155724'; // Darker green
+                        zone.classList.add('border-green-500'); // Visual completion feedback
+                        zone.classList.remove('border-gray-300');
+                    }
+
+                } else {
+                    // Incorrect drop
+                    droppedWordElement.classList.add('is-incorrect');
+                    statusMessageElement.textContent = `Oops! That doesn't rhyme with "${zone.querySelector('.drop-zone-name').textContent}". Try again!`;
+                    statusMessageElement.style.color = '#dc3545'; // Red
+
+                    setTimeout(() => {
+                        droppedWordElement.classList.remove('is-incorrect');
+                        statusMessageElement.textContent = ''; // Clear feedback after a moment
+                        statusMessageElement.style.color = '';
+                    }, 1000);
+                }
+            });
+        });
+
+        // --- Overall Activity Completion (Optional) ---
+        // You would need to track how many rhyming types/drop zones are fully completed
+        // to show an "All Done!" message. This would involve iterating through
+        // all drop zones and checking if their correctCount === totalWordsForCategory.
+        // For simplicity, it's not fully implemented here but is a good next step.
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,461 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Unscramble Activity
+{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load custom_filters %}
+
+<section class="program-details-section fix section-padding>
+    <div class="container">
+        <h1 class="activity-main-title text-center mb-5">Unscramble the Words!</h1>
+        <div class="program-details-wrapper">
+            <div class="row g-5 justify-content-center">
+                {% for unscramble_activity in unscramble_activities %} {# Renamed variable to avoid confusion #}
+                    {% for entry in unscramble_activity.entries.all %}
+                    <div class="col-12 col-md-8 col-lg-6 mb-5 activity-card">
+                        <div class="card shadow-lg rounded-4 border-0 h-100">
+                            <div class="card-body p-4">
+                                <h4 class="card-title text-center mb-4 unscramble-hint">
+                                    Unscramble :
+                                </h4>
+                                
+                                <div class="drop-zone-container">
+                                    <div class="drop-zone d-flex flex-wrap gap-2 p-3 rounded-3"
+                                        data-answer="{{ entry.original_words|join:' ' }}"
+                                        ondragover="allowDrop(event)"
+                                        ondrop="dropWord(event)"
+                                        ondragenter="handleDragEnter(event)"
+                                        ondragleave="handleDragLeave(event)">
+                                        <span class="placeholder-text">Drag words here </span>
+                                    </div>
+                                    <div class="feedback-icon-container"></div>
+                                </div>
+
+                                <div class="word-bank-container mt-4 p-3 rounded-3">
+                                    <h5 class="text-center mb-3">Word Bank:</h5>
+                                    <div class="word-bank d-flex flex-wrap gap-2 justify-content-center">
+                                        {% for word in entry.shuffled_words %}
+                                            <button type="button" class="btn btn-outline-primary btn-lg draggable-word"
+                                                    draggable="true"
+                                                    ondragstart="drag(event)"
+                                                    data-original-parent-id="bank-{{ unscramble_activity.id }}-{{ forloop.parentloop.counter0 }}" {# Unique ID for returning word to its original bank #}
+                                                    id="word-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}"> {# Unique ID for each button #}
+                                                {{ word }}
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% empty %}
+                <div class="col-12 text-center text-muted">
+                    <p>No unscramble activities available.</p>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="completion-message-container text-center mt-5">
+                {# This will be populated by JavaScript upon completion #}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let draggedElement = null;
+    let originalParentContainer = null;
+    let correctUnscrambledSentences = 0;
+    const totalSentences = document.querySelectorAll('.drop-zone').length;
+
+    function drag(event) {
+        draggedElement = event.target;
+        originalParentContainer = draggedElement.parentElement; // Store original parent
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggedElement.innerText); // Store the word content
+        setTimeout(() => draggedElement.classList.add('hide-original'), 0); // Hide original while dragging
+    }
+
+    function allowDrop(event) {
+        event.preventDefault(); // Allow dropping
+        if (event.target.classList.contains('draggable-word')) {
+            // This is for reordering within the drop zone
+            const dropZone = event.target.closest('.drop-zone');
+            if (dropZone) {
+                dropZone.classList.add('drag-over');
+            }
+        } else if (event.target.classList.contains('drop-zone')) {
+            event.target.classList.add('drag-over');
+        }
+    }
+
+    function handleDragEnter(event) {
+        if (event.target.classList.contains('drop-zone')) {
+            event.target.classList.add('drag-over');
+        }
+    }
+
+    function handleDragLeave(event) {
+        if (event.target.classList.contains('drop-zone')) {
+            event.target.classList.remove('drag-over');
+        }
+    }
+
+    function dropWord(event) {
+        event.preventDefault();
+        if (!draggedElement) return;
+
+        const dropZone = event.currentTarget.classList.contains('drop-zone') ? event.currentTarget : event.target.closest('.drop-zone');
+        
+        if (!dropZone) { // If dropped outside a valid drop zone
+            returnToOriginalBank();
+            return;
+        }
+
+        dropZone.classList.remove('drag-over'); // Remove drag-over highlight
+
+        // Find the target for insertion (if dropping on another word)
+        let targetElement = event.target;
+        if (targetElement.classList.contains('draggable-word') && targetElement.parentElement === dropZone) {
+            // If dropping on another word within the same drop zone, insert before it
+            dropZone.insertBefore(draggedElement, targetElement);
+        } else if (dropZone.classList.contains('drop-zone')) {
+            // If dropping on the drop zone itself, append it
+            dropZone.appendChild(draggedElement);
+        } else {
+            // If dropped somewhere else (e.g., another button's text), return to bank
+            returnToOriginalBank();
+            return;
+        }
+
+        draggedElement.classList.remove('hide-original');
+        checkCorrect(dropZone);
+    }
+
+    // Function to return dragged word to its original word bank
+    function returnToOriginalBank() {
+        if (draggedElement && originalParentContainer) {
+            originalParentContainer.appendChild(draggedElement);
+            draggedElement.classList.remove('hide-original', 'btn-success', 'btn-danger'); // Clean up styles
+            draggedElement.classList.add('btn-outline-primary'); // Revert to original style
+            draggedElement.setAttribute('draggable', true); // Ensure it's draggable again
+        }
+    }
+
+
+    function checkCorrect(dropZone) {
+        const expected = dropZone.dataset.answer.trim().toLowerCase();
+        const actualWords = Array.from(dropZone.querySelectorAll('.draggable-word'))
+                               .map(btn => btn.innerText.trim().toLowerCase());
+        const actual = actualWords.join(' ');
+
+        const feedbackIconContainer = dropZone.closest('.drop-zone-container').querySelector('.feedback-icon-container');
+        
+        // Remove previous feedback
+        dropZone.classList.remove('zone-correct', 'zone-incorrect', 'shake');
+        feedbackIconContainer.innerHTML = '';
+        feedbackIconContainer.classList.remove('correct-icon', 'incorrect-icon');
+
+        if (actual === expected) {
+            dropZone.classList.add('zone-correct');
+            feedbackIconContainer.innerHTML = '&#10003;'; // Checkmark
+            feedbackIconContainer.classList.add('correct-icon');
+
+            dropZone.querySelectorAll('.draggable-word').forEach(btn => {
+                btn.classList.remove('btn-outline-primary', 'btn-danger');
+                btn.classList.add('btn-success');
+                btn.setAttribute('draggable', false); // Make non-draggable when correct
+                btn.style.cursor = 'default';
+            });
+
+            // Prevent double counting if already correct
+            if (!dropZone.dataset.isCorrect || dropZone.dataset.isCorrect === 'false') {
+                correctUnscrambledSentences++;
+                dropZone.dataset.isCorrect = 'true';
+            }
+            checkCompletion();
+
+        } else if (actualWords.length === expected.split(' ').length) { // Only provide incorrect feedback if all words are placed
+            dropZone.classList.add('zone-incorrect', 'shake');
+            feedbackIconContainer.innerHTML = '&#10006;'; // X mark
+            feedbackIconContainer.classList.add('incorrect-icon');
+
+            setTimeout(() => {
+                dropZone.classList.remove('zone-incorrect', 'shake');
+                feedbackIconContainer.innerHTML = '';
+                feedbackIconContainer.classList.remove('incorrect-icon');
+            }, 1000); // Remove red highlight and X after 1 second
+            
+            // Allow words to be dragged back from incorrect state
+            dropZone.querySelectorAll('.draggable-word').forEach(btn => {
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-outline-primary');
+                btn.setAttribute('draggable', true);
+            });
+            dropZone.dataset.isCorrect = 'false'; // Reset correctness status
+        } else {
+             // If not all words are placed, remove any incorrect feedback (don't mark as wrong yet)
+             dropZone.classList.remove('zone-incorrect', 'shake');
+             feedbackIconContainer.innerHTML = '';
+             feedbackIconContainer.classList.remove('incorrect-icon');
+             dropZone.dataset.isCorrect = 'false'; // Still not correct
+        }
+    }
+
+    function checkCompletion() {
+        if (correctUnscrambledSentences === totalSentences) {
+            const completionMessageContainer = document.querySelector('.completion-message-container');
+            completionMessageContainer.innerHTML = `
+                <div class="alert alert-success completion-alert animated-bounce-in" role="alert">
+                    🎉 Fantastic! You've unscrambled all the sentences! 🎉
+                </div>
+            `;
+            // Disable all remaining draggable words (already done by checkCorrect for individual words)
+        }
+    }
+</script>
+
+<style>
+   
+
+    /* Main Activity Title */
+    .activity-main-title {
+        font-size: 3.2rem;
+        font-weight: 800; /* Extra bold */
+        color: #4CAF50; /* Green primary color */
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 3.5rem !important;
+    }
+
+    /* Activity Card Styling */
+    .activity-card .card {
+        background-color: #ffffff;
+        border-radius: 1.5rem; /* More rounded */
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.12); /* Stronger, softer shadow */
+        border: 4px solid #a5d6a7; /* Soft green border */
+    }
+
+    .unscramble-hint {
+        color: #388e3c; /* Darker green for hint */
+        font-style: italic;
+        font-size: 1.8rem;
+    }
+
+    /* Drop Zone Container & Drop Zone Styling */
+    .drop-zone-container {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .drop-zone {
+        min-height: 80px; /* Taller drop zones */
+        border: 3px dashed #81c784; /* Green dashed border */
+        background-color: #e8f5e9; /* Very light green background */
+        transition: all 0.2s ease-in-out;
+        color: #66bb6a; /* Green placeholder text */
+        font-size: 1.2rem;
+        font-style: italic;
+        display: flex; /* Flexbox for words inside */
+        align-items: center; /* Vertically align words */
+        justify-content: flex-start; /* Align words to start */
+        flex-wrap: wrap; /* Allow words to wrap */
+    }
+
+    .drop-zone .placeholder-text {
+        pointer-events: none; /* Make text non-interactive for dragging */
+        width: 100%; /* Take full width when alone */
+        text-align: center;
+    }
+
+    .drop-zone.drag-over {
+        border-color: #4CAF50; /* Brighter green when dragging over */
+        background-color: #c8e6c9;
+        transform: scale(1.02);
+    }
+
+    /* Correct/Incorrect Drop Zone Feedback */
+    .drop-zone.zone-correct {
+        border-color: #28a745; /* Darker green border */
+        background-color: #d4edda; /* Lighter green background */
+        box-shadow: 0 0 15px rgba(40, 167, 69, 0.4);
+    }
+    .drop-zone.zone-incorrect {
+        border-color: #ef5350; /* Red border */
+        background-color: #ffebee; /* Light red background */
+        box-shadow: 0 0 15px rgba(244, 67, 54, 0.4);
+    }
+
+    /* Feedback Icon Container */
+    .feedback-icon-container {
+        font-size: 2.8rem; /* Large icons */
+        position: absolute;
+        top: 50%;
+        right: 15px; /* Position to the right */
+        transform: translateY(-50%);
+        z-index: 10; /* Ensure it's on top */
+        pointer-events: none; /* Make it non-interactive */
+        background-color: rgba(255, 255, 255, 0.8); /* Slightly translucent background for icon */
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        opacity: 0; /* Hidden by default */
+    }
+
+    .feedback-icon-container.correct-icon {
+        color: #28a745; /* Green icon */
+        animation: pop-in 0.3s ease-out forwards;
+        opacity: 1;
+    }
+    .feedback-icon-container.incorrect-icon {
+        color: #ef5350; /* Red icon */
+        animation: pop-in 0.3s ease-out forwards;
+        opacity: 1;
+    }
+
+    /* Word Bank Container */
+    .word-bank-container {
+        background-color: #f0f4c3; /* Light yellow-green background */
+        border: 2px dashed #cddc39;
+    }
+
+    .word-bank h5 {
+        color: #7cb342; /* Medium green for heading */
+    }
+
+    /* Draggable Word Styling */
+    .draggable-word {
+        cursor: grab;
+        padding: 10px 20px; /* Larger padding for easier grabbing */
+        font-size: 1.5rem; /* Larger text for words */
+        font-weight: bold;
+        border-radius: 30px; /* Pill shape */
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        border: 2px solid #66bb6a; /* Green border for words */
+        color: #2e7d32; /* Dark green text */
+        background-color: #fff; /* White background */
+    }
+
+    .draggable-word:hover:not(.dropped-correctly) {
+        transform: translateY(-3px); /* Lift on hover */
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .draggable-word.hide-original {
+        opacity: 0; /* Hide the original element during drag */
+    }
+
+    .draggable-word.btn-success {
+        background-color: #8ce196 !important; /* Lighter green when correct */
+        border-color: #4CAF50 !important;
+        color: #fff !important;
+        cursor: default;
+        pointer-events: none; /* Disable interaction when correct */
+    }
+
+    /* Completion Message */
+    .completion-message-container {
+        min-height: 100px; /* Ensure space for message */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .completion-alert {
+        font-size: 2.2rem; /* Big and bold message */
+        font-weight: bold;
+        color: #28a745; /* Vibrant green */
+        background-color: #d4edda; /* Light green background */
+        border-color: #28a745;
+        border-radius: 25px; /* More rounded alert */
+        padding: 20px 40px;
+        box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3); /* Green glow effect */
+    }
+
+    /* Animations */
+    @keyframes pop-in {
+        0% { transform: scale(0.5); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    @keyframes bounce-in {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+    .animated-bounce-in {
+        animation: bounce-in 0.6s ease-out forwards;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+        .activity-main-title {
+            font-size: 2.8rem;
+        }
+        .unscramble-hint {
+            font-size: 1.5rem;
+        }
+        .drop-zone, .word-bank {
+            padding: 8px;
+        }
+        .drop-zone {
+            min-height: 70px;
+        }
+        .draggable-word {
+            padding: 8px 15px;
+            font-size: 1.2rem;
+        }
+        .feedback-icon-container {
+            font-size: 2.2rem;
+            width: 50px;
+            height: 50px;
+        }
+        .completion-alert {
+            font-size: 1.8rem;
+            padding: 15px 30px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .activity-main-title {
+            font-size: 2.2rem;
+            margin-bottom: 2.5rem !important;
+        }
+        .unscramble-hint {
+            font-size: 1.3rem;
+        }
+        .drop-zone {
+            min-height: 60px;
+            font-size: 1rem;
+        }
+        .draggable-word {
+            padding: 6px 12px;
+            font-size: 1.1rem;
+        }
+        .feedback-icon-container {
+            font-size: 2rem;
+            width: 45px;
+            height: 45px;
+        }
+        .completion-alert {
+            font-size: 1.5rem;
+            padding: 10px 20px;
+        }
+    }
+</style>
+{% endblock %}

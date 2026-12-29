@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Video Courses
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="break-div"></section>
+
+<section class="wordroots-video-page" data-tour-target="video-course-page">
+    <div class="container">
+        <div class="wordroots-video-hero">
+            <div class="wordroots-video-hero-copy">
+                <span class="eyebrow"><span class="eyebrow-dot"></span> Watch and learn</span>
+                <h1>Video courses for curious little learners</h1>
+                <p>Learn with Rooty through friendly videos that make words, sounds, and stories come alive. Pick a video and start your next little adventure.</p>
+                <div class="wordroots-video-hero-note">
+                    <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+                    <span><strong>Rooty says:</strong> Watch, listen, and try it out!</span>
+                </div>
+            </div>
+            <div class="wordroots-video-hero-art" aria-hidden="true">
+                <div class="wordroots-video-hero-badge">🎬 Video time</div>
+                <div class="wordroots-video-hero-badge alt">🌱 Learn & grow</div>
+            </div>
+        </div>
+
+        {% if videos %}
+        <div class="row g-4">
+            {% for video in videos %}
+            <div class="col-xl-4 col-lg-6 col-md-6 wow fadeInUp" data-wow-delay=".2s">
+                <article class="wordroots-video-card">
+                    <div class="wordroots-video-media">
+                        {% if video.video_file %}
+                            <video controls preload="metadata" {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"{% endif %}>
+                                <source src="{{ video.video_file.url }}">
+                                Your browser does not support the video tag.
+                            </video>
+                        {% elif video.get_embed_url %}
+                            <div class="wordroots-video-embed">
+                                <iframe src="{{ video.get_embed_url }}" title="{{ video.title }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                            </div>
+                        {% elif video.thumbnail %}
+                            <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
+                        {% else %}
+                            <div class="wordroots-video-placeholder">
+                                <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+                                <span>Video coming soon</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="wordroots-video-card-body">
+                        <div class="wordroots-video-meta">
+                            <span class="wordroots-video-pill"><i class="fas fa-play-circle" aria-hidden="true"></i> Video lesson</span>
+                            <span class="wordroots-video-date">{{ video.created_at|date:"M d, Y" }}</span>
+                        </div>
+                        <h2>{{ video.title }}</h2>
+                        {% if video.description %}
+                            <p>{{ video.description }}</p>
+                        {% else %}
+                            <p>Join Rooty for a fun learning video.</p>
+                        {% endif %}
+                    </div>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="blog-empty-state wordroots-video-empty">
+            <img src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Video courses</span>
+            <h2>Rooty is getting new videos ready!</h2>
+            <p>Our video shelf is being prepared. Check back soon for fun lessons, or explore the learning trails right now.</p>
+            <a class="button button-primary" href="{% url 'index' %}#learning-library">
+                Explore the learning trails <span aria-hidden="true">→</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
