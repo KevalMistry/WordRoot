@@ -1,0 +1,13 @@
+{% extends 'product/base.html' %}
+{% block title %}Product Settings | WordRoots{% endblock %}
+{% block page_title %}Product Settings{% endblock %}
+{% block content %}
+<div class="wr-card">
+  <form method="post">{% csrf_token %}
+    <div class="wr-form-grid">
+      {% for field in form %}<div class="wr-field">{{ field.label_tag }}{{ field }}{% if field.errors %}<div class="wr-errors">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    </div>
+    <div style="margin-top:18px"><button class="wr-btn" type="submit">Save settings</button></div>
+  </form>
+</div>
+{% endblock %}

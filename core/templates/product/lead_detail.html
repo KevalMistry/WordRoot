@@ -1,0 +1,53 @@
+{% extends 'product/base.html' %}
+{% block title %}{{ lead.school_name }} | WordRoots{% endblock %}
+{% block page_title %}{{ lead.school_name }}{% endblock %}
+{% block content %}
+<div class="wr-grid">
+  <section class="wr-card">
+    <h2>School details</h2>
+    <p><strong>Status:</strong> {{ lead.get_status_display }}</p>
+    <p><strong>Owner:</strong> {{ lead.owner|default:"Unassigned" }}</p>
+    {% if not lead.owner %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim"><button class="wr-btn" type="submit">Claim this lead</button></form>
+    {% endif %}
+    {% if lead.owner.pk == request.user.pk or request.user.role == 'super_admin' or request.user.is_superuser %}
+    <form method="post" style="margin-top:12px;">{% csrf_token %}
+      <input type="hidden" name="action" value="update_status">
+      <label for="lead-status"><strong>Update status</strong></label>
+      <select id="lead-status" name="status" class="form-select" style="margin:6px 0;">
+        {% for value,label in lead.Status.choices %}<option value="{{ value }}" {% if lead.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="wr-btn secondary" type="submit">Save status</button>
+    </form>
+    {% endif %}
+    <p><strong>Contact:</strong> {{ lead.contact_person|default:"—" }}</p>
+    <p><strong>Email:</strong> {{ lead.contact_email|default:"—" }}</p>
+    <p><strong>Phone:</strong> {{ lead.contact_phone|default:"—" }}</p>
+    <p><strong>Next follow-up:</strong> {{ lead.next_follow_up_at|default:"—" }}</p>
+    {% if request.user.role == 'super_admin' or request.user.is_superuser %}
+    <form method="post" action="{% url 'payment_create' lead.pk %}">{% csrf_token %}<button class="wr-btn" type="submit">Create Razorpay setup payment</button></form>
+    {% endif %}
+  </section>
+  <section class="wr-card">
+    <h2>Log marketing activity</h2>
+    <form method="post">{% csrf_token %}
+      {% for field in form %}<div class="wr-field">{{ field.label_tag }}{{ field }}{% if field.errors %}<div class="wr-errors">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+      <div style="margin-top:14px"><button class="wr-btn" type="submit">Save activity</button></div>
+    </form>
+  </section>
+</div>
+<div class="wr-grid">
+  <section class="wr-card">
+    <h2>Marketing history</h2>
+    <table class="wr-table"><thead><tr><th>Date</th><th>Executive</th><th>Channel</th><th>Outcome</th></tr></thead><tbody>
+    {% for activity in activities %}<tr><td>{{ activity.created_at }}</td><td>{{ activity.executive.username }}</td><td>{{ activity.get_channel_display }}</td><td>{{ activity.outcome }}</td></tr>
+    {% empty %}<tr><td colspan="4">No activity recorded.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="wr-card">
+    <h2>Payments</h2>
+    <table class="wr-table"><thead><tr><th>Invoice</th><th>Status</th><th>Total</th></tr></thead><tbody>
+    {% for payment in payments %}<tr><td>{{ payment.invoice_number|default:"Pending" }}</td><td>{{ payment.get_status_display }}</td><td>{{ payment.total_amount }}</td></tr>
+    {% empty %}<tr><td colspan="3">No payments.</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

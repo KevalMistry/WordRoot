@@ -12,9 +12,11 @@ class RoleBasedLoginView(LoginView):
             return '/'
         role = getattr(user, 'role', None)
         if user.is_superuser or role == getattr(user.Role, 'SUPER_ADMIN', 'super_admin'):
-            return reverse('admin:index')
+            return reverse('product_dashboard')
         if role == getattr(user.Role, 'BRANCH_ADMIN', 'branch_admin'):
             return reverse('branch_dashboard')
+        if role == getattr(user.Role, 'MARKETING', 'marketing'):
+            return reverse('marketing_leads')
         return '/'
 
     def get_default_redirect_url(self):

@@ -1,0 +1,36 @@
+{% extends 'product/base.html' %}
+{% block title %}Product Dashboard | WordRoots{% endblock %}
+{% block page_title %}Product Dashboard{% endblock %}
+{% block content %}
+<div class="wr-stats">
+  <div class="wr-card wr-stat"><span>Total schools</span><strong>{{ total_schools }}</strong></div>
+  <div class="wr-card wr-stat"><span>Active schools</span><strong>{{ active_schools }}</strong></div>
+  <div class="wr-card wr-stat"><span>Total leads</span><strong>{{ total_leads }}</strong></div>
+  <div class="wr-card wr-stat"><span>Collected revenue</span><strong>{{ paid_total }}</strong></div>
+</div>
+<div class="wr-stats">
+  <div class="wr-card wr-stat"><span>Renewals in 30 days</span><strong>{{ renewals_due }}</strong></div>
+  <div class="wr-card wr-stat"><span>Overdue follow-ups</span><strong>{{ overdue_followups }}</strong></div>
+  <div class="wr-card wr-stat"><span>Expired schools</span><strong>{{ expired_schools }}</strong></div>
+  <div class="wr-card wr-stat"><span>Paid payments</span><strong>{{ payment_count }}</strong></div>
+</div>
+<div class="wr-grid">
+  <section class="wr-card">
+    <h2>Renewals due in 30 days</h2>
+    <table class="wr-table"><thead><tr><th>School</th><th>Expires</th><th>Action</th></tr></thead><tbody>
+    {% for subscription in renewals %}<tr><td>{{ subscription.branch.name }}</td><td>{{ subscription.expires_at }}</td><td>{% if request.user.role == 'super_admin' or request.user.is_superuser %}<form method="post" action="{% url 'renewal_create' subscription.branch.pk %}">{% csrf_token %}<button class="wr-btn" type="submit">Create renewal</button></form>{% else %}Follow up{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">No renewals due.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="wr-card">
+    <h2>Recent leads</h2>
+    <table class="wr-table"><thead><tr><th>School</th><th>Owner</th><th>Status</th><th>Follow-up</th></tr></thead><tbody>
+    {% for lead in recent_leads %}<tr><td><a href="{% url 'marketing_lead_detail' lead.pk %}">{{ lead.school_name }}</a></td><td>{{ lead.owner|default:"Unassigned" }}</td><td>{{ lead.get_status_display }}</td><td>{{ lead.next_follow_up_at|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="4">No leads yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="wr-card">
+    <h2>Pipeline</h2>
+    <table class="wr-table"><tbody>{% for item in pipeline %}<tr><td>{{ item.status }}</td><td><strong>{{ item.count }}</strong></td></tr>{% empty %}<tr><td colspan="2">No pipeline data.</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

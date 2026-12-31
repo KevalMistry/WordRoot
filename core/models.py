@@ -4,6 +4,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from decimal import Decimal
 
 class ClassificationType(models.TextChoices):
     GRADE = 'grade', 'Grade Wise'
@@ -209,6 +210,253 @@ class Branch(models.Model):
         return self.name
 
 
+class ProductSettings(models.Model):
+    currency = models.CharField(max_length=3, default='INR')
+    setup_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    renewal_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_mode = models.CharField(
+        max_length=20,
+        choices=[
+            ('blank', 'Not configured'),
+            ('tax_exclusive', 'Tax exclusive'),
+            ('tax_inclusive', 'Tax inclusive'),
+            ('tax_exempt', 'Tax exempt'),
+        ],
+        default='blank',
+    )
+    gst_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    renewal_period_months = models.PositiveSmallIntegerField(default=12)
+    renewal_grace_days = models.PositiveSmallIntegerField(default=0)
+    razorpay_key_id = models.CharField(max_length=255, blank=True)
+    invoice_prefix = models.CharField(max_length=20, default='WR')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Product setting'
+        verbose_name_plural = 'Product settings'
+
+    @classmethod
+    def get_solo(cls):
+        settings_obj, _ = cls.objects.get_or_create(pk=1)
+        return settings_obj
+
+    def tax_for_amount(self, amount):
+        if self.tax_mode != 'tax_exclusive' or not self.gst_percentage:
+            if self.tax_mode == 'tax_inclusive' and self.gst_percentage:
+                tax_rate = self.gst_percentage / 100
+                gross = amount
+                base = gross / (1 + tax_rate)
+                return gross - base
+            return 0
+        return amount * (self.gst_percentage / 100)
+
+    def amount_to_paise(self, amount):
+        return int((amount * 100).quantize(Decimal('1')))
+
+    def __str__(self):
+        return 'WordRoots product settings'
+
+
+class MarketingLead(models.Model):
+    class Status(models.TextChoices):
+        APPROACHED = 'approached', 'Approached'
+        CONTACTED = 'contacted', 'Contacted'
+        DEMO_SCHEDULED = 'demo_scheduled', 'Demo scheduled'
+        PROPOSAL_SENT = 'proposal_sent', 'Proposal sent'
+        PAYMENT_PENDING = 'payment_pending', 'Payment pending'
+        PAID = 'paid', 'Paid'
+        ACTIVE = 'active', 'Active'
+        LOST = 'lost', 'Lost'
+
+    school_name = models.CharField(max_length=255)
+    code = models.SlugField(max_length=80, unique=True)
+    contact_person = models.CharField(max_length=255, blank=True)
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=50, blank=True)
+    address = models.TextField(blank=True)
+    lead_source = models.CharField(max_length=100, blank=True)
+    owner = models.ForeignKey(
+        'User',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='owned_marketing_leads',
+    )
+    branch = models.ForeignKey(
+        Branch,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='marketing_leads',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.APPROACHED,
+    )
+    approached_at = models.DateTimeField(auto_now_add=True)
+    next_follow_up_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return self.school_name
+
+
+class MarketingActivity(models.Model):
+    class Channel(models.TextChoices):
+        CALL = 'call', 'Call'
+        EMAIL = 'email', 'Email'
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+        VISIT = 'visit', 'Visit'
+        DEMO = 'demo', 'Demo'
+
+    lead = models.ForeignKey(
+        MarketingLead,
+        on_delete=models.CASCADE,
+        related_name='activities',
+    )
+    executive = models.ForeignKey(
+        'User',
+        on_delete=models.PROTECT,
+        related_name='marketing_activities',
+    )
+    channel = models.CharField(max_length=20, choices=Channel.choices)
+    outcome = models.CharField(max_length=255)
+    notes = models.TextField(blank=True)
+    next_follow_up_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class SchoolSubscription(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Payment pending'
+        ACTIVE = 'active', 'Active'
+        EXPIRED = 'expired', 'Expired'
+        SUSPENDED = 'suspended', 'Suspended'
+        CANCELLED = 'cancelled', 'Cancelled'
+
+    branch = models.OneToOneField(
+        Branch,
+        on_delete=models.PROTECT,
+        related_name='subscription',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    setup_price = models.DecimalField(max_digits=12, decimal_places=2)
+    renewal_price = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default='INR')
+    gst_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    tax_mode = models.CharField(max_length=20, default='blank')
+    activated_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    grace_days = models.PositiveSmallIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.branch.name} subscription'
+
+
+class Payment(models.Model):
+    class Kind(models.TextChoices):
+        SETUP = 'setup', 'One-time setup'
+        RENEWAL = 'renewal', 'Annual renewal'
+
+    class Status(models.TextChoices):
+        CREATED = 'created', 'Created'
+        AUTHORIZED = 'authorized', 'Authorized'
+        PAID = 'paid', 'Paid'
+        FAILED = 'failed', 'Failed'
+        REFUNDED = 'refunded', 'Refunded'
+
+    lead = models.ForeignKey(
+        MarketingLead,
+        on_delete=models.PROTECT,
+        related_name='payments',
+    )
+    branch = models.ForeignKey(
+        Branch,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='payments',
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.CREATED,
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default='INR')
+    razorpay_order_id = models.CharField(max_length=255, unique=True)
+    razorpay_payment_id = models.CharField(max_length=255, blank=True)
+    razorpay_signature = models.CharField(max_length=255, blank=True)
+    invoice_number = models.CharField(max_length=50, blank=True)
+    webhook_event_id = models.CharField(max_length=255, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class AccountInvitation(models.Model):
+    branch = models.OneToOneField(
+        Branch,
+        on_delete=models.CASCADE,
+        related_name='account_invitation',
+    )
+    user = models.OneToOneField(
+        'User',
+        on_delete=models.CASCADE,
+        related_name='account_invitation',
+    )
+    token = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ProductAuditLog(models.Model):
+    actor = models.ForeignKey(
+        'User',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='product_audit_logs',
+    )
+    action = models.CharField(max_length=100)
+    object_type = models.CharField(max_length=100)
+    object_id = models.CharField(max_length=100, blank=True)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
 class User(AbstractUser):
     """
     Custom User model with content_group field.
@@ -217,6 +465,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         SUPER_ADMIN = 'super_admin', 'Super Admin'
         BRANCH_ADMIN = 'branch_admin', 'Branch Admin'
+        MARKETING = 'marketing', 'Marketing Executive'
         LEARNER = 'learner', 'Learner'
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.LEARNER)
@@ -260,6 +509,11 @@ class User(AbstractUser):
                 errors['branch'] = 'Branch admin must belong to a branch.'
             if self.is_superuser:
                 errors['is_superuser'] = 'Branch admin cannot be a superuser.'
+        elif self.role == self.Role.MARKETING:
+            if self.is_superuser:
+                errors['is_superuser'] = 'Marketing executive cannot be a superuser.'
+            if self.branch_id is not None:
+                errors['branch'] = 'Marketing executive cannot belong to a branch.'
         elif self.role == self.Role.LEARNER:
             if self.is_superuser:
                 errors['is_superuser'] = 'Learner cannot be a superuser.'
@@ -281,6 +535,10 @@ class User(AbstractUser):
         elif self.role == self.Role.BRANCH_ADMIN:
             self.is_superuser = False
             self.is_staff = False
+        elif self.role == self.Role.MARKETING:
+            self.is_superuser = False
+            self.is_staff = False
+            self.branch = None
         else:
             # Learner/default: preserve existing flags except superuser.
             if self.is_superuser:

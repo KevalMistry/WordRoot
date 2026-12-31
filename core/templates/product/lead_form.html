@@ -1,0 +1,13 @@
+{% extends 'product/base.html' %}
+{% block title %}Add School Lead | WordRoots{% endblock %}
+{% block page_title %}Add School Lead{% endblock %}
+{% block content %}
+<div class="wr-card">
+  <form method="post">{% csrf_token %}
+    <div class="wr-form-grid">
+      {% for field in form %}<div class="wr-field {% if field.name == 'address' or field.name == 'notes' %}full{% endif %}">{{ field.label_tag }}{{ field }}{% if field.errors %}<div class="wr-errors">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    </div>
+    <div style="margin-top:18px"><button class="wr-btn" type="submit">Save lead</button><a class="wr-btn secondary" href="{% url 'marketing_leads' %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

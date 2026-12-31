@@ -3,7 +3,23 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.models import Group
 from django.utils.html import format_html
-from .models import Category, Blog, Testimonial, ContentGroup, User, ScoreCard, Branch, VideoCourse
+from .models import (
+    Category,
+    Blog,
+    Testimonial,
+    ContentGroup,
+    User,
+    ScoreCard,
+    Branch,
+    VideoCourse,
+    ProductSettings,
+    MarketingLead,
+    MarketingActivity,
+    SchoolSubscription,
+    Payment,
+    AccountInvitation,
+    ProductAuditLog,
+)
 from .context_processors import get_filtered_group_queryset
 
 # Unregister Django Groups from admin - we use ContentGroups instead
@@ -24,6 +40,69 @@ from activity.models import (
     SpellingGroup, LongVowelSound, UnscrambleActivity, ExpressionGroup
 )
 import json
+
+
+@admin.register(ProductSettings)
+class ProductSettingsAdmin(admin.ModelAdmin):
+    list_display = ('currency', 'setup_price', 'renewal_price', 'tax_mode', 'gst_percentage', 'renewal_period_months')
+
+    def has_add_permission(self, request):
+        return not ProductSettings.objects.exists()
+
+
+@admin.register(MarketingLead)
+class MarketingLeadAdmin(admin.ModelAdmin):
+    list_display = ('school_name', 'code', 'owner', 'status', 'next_follow_up_at', 'updated_at')
+    list_filter = ('status', 'lead_source', 'owner')
+    search_fields = ('school_name', 'code', 'contact_person', 'contact_email', 'contact_phone')
+    readonly_fields = ('approached_at', 'updated_at')
+
+
+@admin.register(MarketingActivity)
+class MarketingActivityAdmin(admin.ModelAdmin):
+    list_display = ('lead', 'executive', 'channel', 'outcome', 'created_at')
+    list_filter = ('channel', 'executive')
+    search_fields = ('lead__school_name', 'outcome', 'notes')
+
+
+@admin.register(SchoolSubscription)
+class SchoolSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ('branch', 'status', 'setup_price', 'renewal_price', 'expires_at', 'grace_days')
+    list_filter = ('status', 'currency')
+    search_fields = ('branch__name', 'branch__code')
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ('invoice_number', 'lead', 'kind', 'status', 'total_amount', 'currency', 'paid_at')
+    list_filter = ('status', 'kind', 'currency')
+    search_fields = ('invoice_number', 'razorpay_order_id', 'razorpay_payment_id', 'lead__school_name')
+    readonly_fields = (
+        'amount',
+        'tax_amount',
+        'total_amount',
+        'currency',
+        'razorpay_order_id',
+        'razorpay_payment_id',
+        'razorpay_signature',
+        'invoice_number',
+        'webhook_event_id',
+        'paid_at',
+        'created_at',
+    )
+
+
+@admin.register(AccountInvitation)
+class AccountInvitationAdmin(admin.ModelAdmin):
+    list_display = ('branch', 'user', 'expires_at', 'used_at', 'created_at')
+    readonly_fields = ('token', 'expires_at', 'used_at', 'created_at')
+
+
+@admin.register(ProductAuditLog)
+class ProductAuditLogAdmin(admin.ModelAdmin):
+    list_display = ('actor', 'action', 'object_type', 'object_id', 'created_at')
+    list_filter = ('action', 'object_type')
+    readonly_fields = ('actor', 'action', 'object_type', 'object_id', 'details', 'created_at')
 
 
 

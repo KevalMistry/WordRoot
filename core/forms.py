@@ -1,7 +1,13 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 
-from .models import ContentGroup, User
+from .models import (
+    ContentGroup,
+    MarketingLead,
+    MarketingActivity,
+    ProductSettings,
+    User,
+)
 
 
 class RoleBasedAuthenticationForm(AuthenticationForm):
@@ -71,3 +77,119 @@ class BranchLearnerForm(forms.ModelForm):
         if commit:
             user.save()
         return user
+
+
+class ProductSettingsForm(forms.ModelForm):
+    class Meta:
+        model = ProductSettings
+        fields = [
+            'currency',
+            'setup_price',
+            'renewal_price',
+            'tax_mode',
+            'gst_percentage',
+            'renewal_period_months',
+            'renewal_grace_days',
+            'invoice_prefix',
+        ]
+        widgets = {
+            'currency': forms.TextInput(attrs={'class': 'form-control'}),
+            'setup_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'renewal_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'tax_mode': forms.Select(attrs={'class': 'form-select'}),
+            'gst_percentage': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'renewal_period_months': forms.NumberInput(attrs={'class': 'form-control', 'min': '1'}),
+            'renewal_grace_days': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'invoice_prefix': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+
+
+class MarketingLeadForm(forms.ModelForm):
+    class Meta:
+        model = MarketingLead
+        fields = [
+            'school_name',
+            'code',
+            'contact_person',
+            'contact_email',
+            'contact_phone',
+            'address',
+            'lead_source',
+            'owner',
+            'status',
+            'next_follow_up_at',
+            'notes',
+        ]
+        widgets = {
+            'school_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'code': forms.TextInput(attrs={'class': 'form-control'}),
+            'contact_person': forms.TextInput(attrs={'class': 'form-control'}),
+            'contact_email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'contact_phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'lead_source': forms.TextInput(attrs={'class': 'form-control'}),
+            'owner': forms.Select(attrs={'class': 'form-select'}),
+            'status': forms.Select(attrs={'class': 'form-select'}),
+            'next_follow_up_at': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['owner'].queryset = User.objects.filter(
+            role__in=[User.Role.MARKETING, User.Role.SUPER_ADMIN]
+        ).order_by('username')
+
+
+class MarketingActivityForm(forms.ModelForm):
+    class Meta:
+        model = MarketingActivity
+        fields = ['channel', 'outcome', 'notes', 'next_follow_up_at']
+        widgets = {
+            'channel': forms.Select(attrs={'class': 'form-select'}),
+            'outcome': forms.TextInput(attrs={'class': 'form-control'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'next_follow_up_at': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+        }
+
+
+class SchoolEnquiryForm(forms.Form):
+    school_name = forms.CharField(
+        label='School or organization name',
+        max_length=255,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Example School'}),
+    )
+    contact_person = forms.CharField(
+        label='Contact person',
+        max_length=255,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Full name'}),
+    )
+    contact_email = forms.EmailField(
+        label='Email address',
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'principal@school.com'}),
+    )
+    contact_phone = forms.CharField(
+        label='Phone number',
+        max_length=50,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+91 ...'}),
+    )
+    address = forms.CharField(
+        label='School address',
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+    )
+    expected_learners = forms.CharField(
+        label='Approximate number of learners',
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'For example: 250'}),
+    )
+    message = forms.CharField(
+        label='How can we help?',
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+    )
+    website = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput(),
+    )

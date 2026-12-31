@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>School Enquiry | WordRoots</title>
+  <link rel="icon" type="image/png" href="{% static 'img/demo/rooty-bird.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/wordroots-dashboard.css' %}?v=1">
+</head>
+<body class="wr-public-page">
+  <main class="wr-enquiry-main">
+    <section class="wr-enquiry-card">
+      <img class="wr-enquiry-mascot" src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+      <span class="wr-enquiry-kicker">WordRoots for schools</span>
+      <h1>Tell us about your school</h1>
+      <p>Share a few details and a WordRoots marketing professional will contact you to arrange a demo and discuss the right plan.</p>
+      <form class="wr-enquiry-form" method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          {% if field.name == 'website' %}
+            {{ field }}
+          {% else %}
+            <div class="wr-field {% if field.name == 'address' or field.name == 'message' %}full{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="wr-errors">{{ field.errors }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <div class="wr-enquiry-actions">
+          <button class="wr-btn" type="submit">Send enquiry</button>
+          <a href="{% url 'index' %}"><strong>Back to WordRoots</strong></a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enquiry Sent | WordRoots</title>
+  <link rel="icon" type="image/png" href="{% static 'img/demo/rooty-bird.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/wordroots-dashboard.css' %}?v=1">
+</head>
+<body class="wr-public-page">
+  <main class="wr-enquiry-main">
+  <section class="wr-enquiry-success">
+    <img class="wr-enquiry-mascot" src="{% static 'img/demo/rooty-bird.png' %}" alt="">
+    <h1>Thank you for your enquiry!</h1>
+    <p>A WordRoots marketing professional will contact {{ lead.school_name }} to arrange the next step.</p>
+    <a class="wr-btn" href="{% url 'index' %}">Return to WordRoots</a>
+  </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{% extends 'product/base.html' %}
+{% block title %}Razorpay Checkout | WordRoots{% endblock %}
+{% block page_title %}Payment Checkout{% endblock %}
+{% block extra_head %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endblock %}
+{% block content %}
+<div class="wr-card" style="max-width:600px">
+  {% csrf_token %}
+  <h2>{{ lead.school_name }}</h2>
+  <p>One-time setup payment: <strong>{{ payment.total_amount }} {{ payment.currency }}</strong></p>
+  <button class="wr-btn" id="pay-button" type="button">Pay securely with Razorpay</button>
+</div>
+<script>
+const csrfToken = '{{ csrf_token }}';
+const options = {
+  key: '{{ key_id|escapejs }}',
+  amount: '{{ amount_paise }}',
+  currency: '{{ payment.currency|escapejs }}',
+  name: 'WordRoots',
+  description: 'One-time setup payment',
+  order_id: '{{ payment.razorpay_order_id|escapejs }}',
+  prefill: {
+    name: '{{ lead.contact_person|escapejs }}',
+    email: '{{ lead.contact_email|escapejs }}',
+    contact: '{{ lead.contact_phone|escapejs }}'
+  },
+  handler: async function(response) {
+    const form = new FormData();
+    form.append('razorpay_order_id', response.razorpay_order_id);
+    form.append('razorpay_payment_id', response.razorpay_payment_id);
+    form.append('razorpay_signature', response.razorpay_signature);
+    const verified = await fetch('{% url "payment_verify" %}', {
+      method: 'POST',
+      body: form,
+      headers: {'X-CSRFToken': csrfToken}
+    });
+    if (verified.ok) {
+      window.location.href = '{% url "marketing_lead_detail" lead.pk %}';
+      return;
+    }
+    alert('Payment verification failed. Please contact support.');
+  },
+  theme: {color: '#6a8f72'}
+};
+document.getElementById('pay-button').addEventListener('click', function () {
+  new Razorpay(options).open();
+});
+</script>
+{% endblock %}

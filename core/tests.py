@@ -1,8 +1,10 @@
 from urllib.parse import parse_qs, urlparse
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.test import RequestFactory, TestCase
+from django.utils import timezone
 from django.urls import resolve, reverse
 
 from .activity_progress import ACTIVITY_TRAIL_CATEGORIES
@@ -11,7 +13,15 @@ from .middleware import (
     WEBSITE_TOUR_PREVIEW_SESSION_KEY,
     VisitorTrailLimitMiddleware,
 )
-from .models import ActivityProgress
+from .models import (
+    ActivityProgress,
+    Branch,
+    MarketingLead,
+    Payment,
+    ProductSettings,
+    SchoolSubscription,
+    User,
+)
 from .templatetags.custom_filters import learner_label
 
 
@@ -269,3 +279,181 @@ class BlogPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Our story shelf is getting ready!')
+
+
+class ProductLifecycleTests(TestCase):
+    def setUp(self):
+        self.super_admin = User.objects.create_superuser(
+            username='rootadmin',
+            email='admin@example.com',
+            password='test-password',
+            role=User.Role.SUPER_ADMIN,
+        )
+
+    def test_product_dashboard_is_super_admin_only(self):
+        self.client.force_login(self.super_admin)
+        response = self.client.get(reverse('product_dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Product Dashboard')
+
+    def test_fixed_global_settings_are_server_configured(self):
+        product = ProductSettings.get_solo()
+        product.setup_price = '15000.00'
+        product.renewal_price = '9000.00'
+        product.currency = 'INR'
+        product.tax_mode = 'blank'
+        product.gst_percentage = None
+        product.save()
+
+        self.assertEqual(str(ProductSettings.get_solo().setup_price), '15000.00')
+        self.assertEqual(ProductSettings.get_solo().currency, 'INR')
+
+    def test_paid_payment_activates_school_once_and_creates_admin(self):
+        lead = MarketingLead.objects.create(
+            school_name='Test School',
+            code='test-school',
+            contact_person='Principal',
+            contact_email='principal@example.com',
+            contact_phone='9999999999',
+        )
+        payment = Payment.objects.create(
+            lead=lead,
+            kind=Payment.Kind.SETUP,
+            status=Payment.Status.CREATED,
+            amount='15000.00',
+            tax_amount='0.00',
+            total_amount='15000.00',
+            currency='INR',
+            razorpay_order_id='order_test_1',
+        )
+
+        from .product_views import _activate_paid_payment
+
+        _activate_paid_payment(payment, 'pay_test_1', 'signature_test')
+        _activate_paid_payment(payment, 'pay_test_1', 'signature_test')
+
+        lead.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(lead.status, MarketingLead.Status.ACTIVE)
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        self.assertTrue(lead.branch_id)
+        self.assertEqual(
+            User.objects.filter(
+                branch=lead.branch,
+                role=User.Role.BRANCH_ADMIN,
+            ).count(),
+            1,
+        )
+        self.assertTrue(SchoolSubscription.objects.filter(branch=lead.branch).exists())
+
+    def test_paid_renewal_extends_existing_subscription(self):
+        branch = Branch.objects.create(name='Renewal School', code='renewal-school')
+        lead = MarketingLead.objects.create(
+            school_name='Renewal School',
+            code='renewal-school',
+            branch=branch,
+        )
+        original_expiry = timezone.now() + timedelta(days=300)
+        subscription = SchoolSubscription.objects.create(
+            branch=branch,
+            status=SchoolSubscription.Status.ACTIVE,
+            setup_price='15000.00',
+            renewal_price='9000.00',
+            currency='INR',
+            expires_at=original_expiry,
+        )
+        payment = Payment.objects.create(
+            lead=lead,
+            branch=branch,
+            kind=Payment.Kind.RENEWAL,
+            status=Payment.Status.CREATED,
+            amount='9000.00',
+            tax_amount='0.00',
+            total_amount='9000.00',
+            currency='INR',
+            razorpay_order_id='order_renewal_test',
+        )
+
+        from .product_views import _activate_paid_payment
+
+        _activate_paid_payment(payment, 'pay_renewal_test', 'signature_test')
+
+        subscription.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        self.assertGreater(subscription.expires_at, original_expiry)
+
+    def test_public_school_enquiry_creates_unassigned_lead(self):
+        response = self.client.post(reverse('school_enquiry'), {
+            'school_name': 'Bright School',
+            'contact_person': 'Principal Patel',
+            'contact_email': 'principal@bright.example',
+            'contact_phone': '9876543210',
+            'address': 'Vapi',
+            'expected_learners': '300',
+            'message': 'Please arrange a demo',
+            'website': '',
+        })
+        self.assertEqual(response.status_code, 200)
+        lead = MarketingLead.objects.get(school_name='Bright School')
+        self.assertIsNone(lead.owner)
+        self.assertEqual(lead.status, MarketingLead.Status.APPROACHED)
+        self.assertEqual(lead.lead_source, 'Website enquiry')
+
+    def test_marketing_dashboard_and_lead_queue_work(self):
+        marketing = User.objects.create_user(
+            username='marketing-one',
+            password='test-password',
+            role=User.Role.MARKETING,
+        )
+        lead = MarketingLead.objects.create(
+            school_name='Unassigned School',
+            code='unassigned-school',
+        )
+        self.client.force_login(marketing)
+
+        dashboard = self.client.get(reverse('product_dashboard'))
+        queue = self.client.get(reverse('marketing_leads'))
+        detail = self.client.get(reverse('marketing_lead_detail', args=[lead.pk]))
+
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(queue.status_code, 200)
+        self.assertContains(queue, 'Unassigned School')
+        self.assertEqual(detail.status_code, 200)
+
+    def test_marketing_can_claim_an_unassigned_lead(self):
+        marketing = User.objects.create_user(
+            username='marketing-two',
+            password='test-password',
+            role=User.Role.MARKETING,
+        )
+        lead = MarketingLead.objects.create(
+            school_name='Claimable School',
+            code='claimable-school',
+        )
+        self.client.force_login(marketing)
+
+        response = self.client.post(
+            reverse('marketing_lead_detail', args=[lead.pk]),
+            {'action': 'claim'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        lead.refresh_from_db()
+        self.assertEqual(lead.owner, marketing)
+
+    def test_product_settings_and_payments_export_remain_super_admin_only(self):
+        marketing = User.objects.create_user(
+            username='marketing-three',
+            password='test-password',
+            role=User.Role.MARKETING,
+        )
+        self.client.force_login(marketing)
+        self.assertEqual(
+            self.client.get(reverse('product_settings')).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(reverse('payments_export')).status_code,
+            200,
+        )

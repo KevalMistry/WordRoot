@@ -45,6 +45,19 @@ from phonics.views import rhyming_list,tricky_word_list,phase_view,read_listen_l
 from vocabulary.views import generic_activity_detail,submit_vocabulary_score 
 from grammar.views import gramamr_activity_list,grammar_activity_detail,dragdrop_activity_detail,pick_words_activity_detail,submit_score
 from django.contrib.auth import views as auth_views
+from core.product_views import (
+    product_dashboard,
+    product_settings,
+    marketing_leads,
+    marketing_lead_create,
+    marketing_lead_detail,
+    payment_create,
+    renewal_create,
+    payment_verify,
+    razorpay_webhook,
+    payments_export,
+    school_enquiry,
+)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', index_view, name='index'),
@@ -55,6 +68,7 @@ urlpatterns = [
     path('login/', RoleBasedLoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='/'), name='logout'),
     path('contact/', contact_us_view, name='contact_us'),
+    path('school-enquiry/', school_enquiry, name='school_enquiry'),
     path('activity-progress/save/', save_activity_progress, name='save_activity_progress'),
     path('website-tour/choice/', mark_website_tour_prompted, name='mark_website_tour_prompted'),
     path('website-tour/previews/', register_website_tour_previews, name='register_website_tour_previews'),
@@ -64,6 +78,17 @@ urlpatterns = [
     path('branch/learners/add/', branch_learner_create, name='branch_learner_create'),
     path('branch/learners/<int:pk>/', branch_learner_detail, name='branch_learner_detail'),
     path('branch/learners/<int:pk>/edit/', branch_learner_edit, name='branch_learner_edit'),
+
+    path('product/', product_dashboard, name='product_dashboard'),
+    path('product/settings/', product_settings, name='product_settings'),
+    path('product/leads/', marketing_leads, name='marketing_leads'),
+    path('product/leads/add/', marketing_lead_create, name='marketing_lead_create'),
+    path('product/leads/<int:pk>/', marketing_lead_detail, name='marketing_lead_detail'),
+    path('product/leads/<int:lead_id>/payment/', payment_create, name='payment_create'),
+    path('product/schools/<int:branch_id>/renew/', renewal_create, name='renewal_create'),
+    path('product/payments/verify/', payment_verify, name='payment_verify'),
+    path('product/payments/webhook/', razorpay_webhook, name='razorpay_webhook'),
+    path('product/payments/export/', payments_export, name='payments_export'),
     
     path('reading/<slug:slug>/', reading_detail, name='reading_detail'),
     path('spelling-drag-drop/', spelling_drag_drop, name='spelling_drag_drop'),

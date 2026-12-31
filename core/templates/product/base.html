@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WordRoots Product{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/demo/rooty-bird.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/wordroots-dashboard.css' %}?v=1">
+  <style>
+    .wr-dashboard .wr-btn.secondary {
+      border: 1px solid #dccfbe;
+      box-shadow: none;
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="wr-dashboard">
+  <div class="wr-shell">
+    <aside class="wr-sidebar">
+      <div class="wr-brand"><img src="{% static 'img/demo/rooty-bird.png' %}" alt=""><span>WordRoots Product</span></div>
+      <nav class="wr-nav">
+        <a href="{% url 'product_dashboard' %}" class="{% if active_nav == 'dashboard' %}active{% endif %}">Dashboard</a>
+        <a href="{% url 'marketing_leads' %}" class="{% if active_nav == 'leads' %}active{% endif %}">Schools & leads</a>
+        {% if request.user.role == 'super_admin' or request.user.is_superuser %}
+        <a href="{% url 'product_settings' %}" class="{% if active_nav == 'settings' %}active{% endif %}">Product settings</a>
+        <a href="{% url 'payments_export' %}">Export payments</a>
+        <a href="{% url 'admin:index' %}">Django admin</a>
+        {% else %}
+        <a href="{% url 'payments_export' %}">Export my leads</a>
+        {% endif %}
+      </nav>
+    </aside>
+    <main class="wr-main">
+      <header class="wr-top">
+        <h1>{% block page_title %}Product Dashboard{% endblock %}</h1>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="wr-btn secondary" type="submit">Log out</button></form>
+      </header>
+      <div class="wr-content">
+        {% if messages %}{% for message in messages %}<div class="wr-alert">{{ message }}</div>{% endfor %}{% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

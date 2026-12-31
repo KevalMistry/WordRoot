@@ -58,11 +58,14 @@
         <a class="nav-link" href="#about">Our story</a>
         <a class="nav-link" href="#founder">Founder</a>
         <a class="nav-link" href="#visit">Find us</a>
+        <a class="nav-link" href="{% url 'school_enquiry' %}">School enquiry</a>
         {% if user.is_authenticated %}
         {% if user.is_superuser or user.role == 'super_admin' %}
         <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
         {% elif user.role == 'branch_admin' %}
         <a class="nav-link" href="{% url 'branch_dashboard' %}">Branch dashboard</a>
+        {% elif user.role == 'marketing' %}
+        <a class="nav-link" href="{% url 'marketing_leads' %}">Marketing</a>
         {% endif %}
         <form class="nav-logout-form" method="post" action="{% url 'logout' %}">
           {% csrf_token %}

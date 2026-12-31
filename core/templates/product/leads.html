@@ -1,0 +1,28 @@
+{% extends 'product/base.html' %}
+{% block title %}Schools & Leads | WordRoots{% endblock %}
+{% block page_title %}Schools & Leads{% endblock %}
+{% block content %}
+<div class="wr-stats" style="margin-bottom:18px">
+  <div class="wr-card wr-stat"><span>My leads</span><strong>{{ owned_count }}</strong></div>
+  <div class="wr-card wr-stat"><span>Unassigned enquiries</span><strong>{{ unassigned_count }}</strong></div>
+  <div class="wr-card wr-stat"><span>Overdue follow-ups</span><strong>{{ overdue_count }}</strong></div>
+  <div class="wr-card wr-stat"><span>Total shown</span><strong>{{ leads|length }}</strong></div>
+</div>
+<div class="wr-card">
+  <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:16px">
+    <form method="get" class="wr-search">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search school or contact">
+      <select name="status" class="form-select" style="max-width:200px">
+        <option value="">All statuses</option>
+        {% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="wr-btn" type="submit">Search</button>
+    </form>
+    <a class="wr-btn" href="{% url 'marketing_lead_create' %}">Add lead</a>
+  </div>
+  <table class="wr-table"><thead><tr><th>School</th><th>Contact</th><th>Owner</th><th>Status</th><th>Follow-up</th></tr></thead><tbody>
+  {% for lead in leads %}<tr><td><a href="{% url 'marketing_lead_detail' lead.pk %}">{{ lead.school_name }}</a><br><small>{{ lead.code }}</small></td><td>{{ lead.contact_person|default:"—" }}<br><small>{{ lead.contact_phone|default:lead.contact_email }}</small></td><td>{{ lead.owner|default:"Unassigned" }}</td><td>{{ lead.get_status_display }}</td><td>{{ lead.next_follow_up_at|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="5">No leads found.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

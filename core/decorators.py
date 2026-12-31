@@ -30,3 +30,8 @@ def super_admin_required(view_func=None, login_url='login'):
 def branch_admin_required(view_func=None, login_url='login'):
     decorator = role_required('branch_admin', login_url=login_url)
     return decorator(view_func) if view_func else decorator
+
+
+def marketing_required(view_func=None, login_url='login'):
+    decorator = role_required('marketing', 'super_admin', login_url=login_url)
+    return decorator(view_func) if view_func else decorator

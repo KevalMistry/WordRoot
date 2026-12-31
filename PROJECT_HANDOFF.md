@@ -186,6 +186,8 @@ The focused `core.tests.ActivityProgressTests` suite has passed (14 tests) with 
 - Preserve existing user data and do not commit local databases, uploaded content, virtual environments, or credentials.
 - Keep role/branch invariants intact: never auto-assign existing users to a branch, keep exactly one Super Admin, keep `/admin/` Super Admin only, and keep every branch dashboard query scoped to `request.user.branch`.
 - Homepage media sections (`#video-courses`, `#blogs`) are the source of truth for video/blog presentation; style them through `wordroots-media.css` and the `wordroots-demo.css` tokens rather than adding new one-off colors.
+- Product sales tools are under `/product/`: super admins manage global pricing and view reports; marketing users manage owned leads; Razorpay setup payments activate a branch and create a branch-admin account.
+- Product records are in `core.models.ProductSettings`, `MarketingLead`, `MarketingActivity`, `SchoolSubscription`, `Payment`, `AccountInvitation`, and `ProductAuditLog`. Keep Razorpay secret and webhook values only in `.env`.
 - The homepage video-course tour step uses `video_course.intro`, mapped to `static/Rooty_Voices/Home.video.mp3` in `wordroots-tour.js`.
 - After editing authored CSS/JS, bump the `?v=` cache-buster in `base.html`, `index.html`, and `login_modal.html`, then run `collectstatic`.
 - Favicon and tour voice files must exist in both `static/` and `staticfiles/` (via `collectstatic`) — serving reads from `staticfiles/`.

@@ -103,9 +103,10 @@
     @media (max-width: 900px){.wr-shell{display:block}.wr-sidebar{width:auto;min-height:auto;position:relative}.wr-top{padding:20px}.wr-content{padding:20px}}
     @media (max-width: 700px){.wr-stats,.wr-form-grid{grid-template-columns:1fr}.wr-top{flex-direction:column;align-items:flex-start}.wr-search{width:100%;flex-direction:column;align-items:stretch}.wr-search input{min-width:0;width:100%}.wr-kv{grid-template-columns:1fr;gap:4px}}
   </style>
+  <link rel="stylesheet" href="{% static 'css/wordroots-dashboard.css' %}?v=1">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="wr-dashboard">
   <div class="wr-shell">
     <aside class="wr-sidebar">
       <div class="wr-brand">
